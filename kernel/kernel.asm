@@ -2,6 +2,11 @@ bits 64
 default rel
 org 0x100000
 %include "include/myos.inc"
+%macro M5_scanout 0
+%ifdef MOUSE_TRACE_P5
+    call m5_scanout
+%endif
+%endmacro
 entry:
     cli
     cld
@@ -82,16 +87,26 @@ entry:
     call display_poll
     call poll_mouse
     call poll_key
+%ifdef MOUSE_TRACE_P5
+    call m5_drain             ; desktop only, with interrupts enabled
+%endif
     cmp byte [redraw],0
     je .cursor
     call render
+    M5_scanout
     jmp .loop
 .cursor:
     cmp byte [cursor_moved],0
     je .idle
     call move_cursor
+    M5_scanout
     jmp .loop
 .idle:
+    cmp byte [p5_anim_id],NONE
+    je .sleep
+    pause                    ; bounded active animation; poll both input queues
+    jmp .loop
+.sleep:
     cli
     call input_pending
     jnz .resume

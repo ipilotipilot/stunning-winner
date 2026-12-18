@@ -97,13 +97,17 @@ def check_about(vm):
     frame = vm.frame(0, 1280 * 1024)
     # About starts at (136, 50+16), with a 28-unit title bar in a 640x512 UI.
     def check_line(x, y, text, color):
+        edges = 0
         for cell, char in enumerate(text):
             if char == " ":
                 continue
             left = 2 * (136+x+cell*8)
             top = 2 * (94+y)
             rows = [frame[row*1280+left:row*1280+left+16] for row in range(top,top+24)]
-            check_outline(rows,glyph(ord(char)),2,color,8 if y==30 else 0)
+            edges += check_outline(rows,glyph(ord(char)),2,color,8 if y==30 else 0,require_edge=False)
+        # Pixel-aligned glyphs (e.g. a tightened hyphen) can have no partial samples.
+        # Every pixel of each glyph is still compared, and the line as a whole uses AA.
+        assert edges > 0
     check_line(66, 30, "x86-64  /  Long Mode  /  MyFS3", 3)
     for y, prefix in ((119, "RAM: "), (141, "Kernel: ")):
         label = next(line for line in vm.output().splitlines() if line.startswith(prefix))

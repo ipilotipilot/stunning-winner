@@ -1,0 +1,9 @@
+PASS nested directories + resident file + nonresident backward two-run stream, all 8211 payload bytes vs oracle (console CRLF), EOF, bounded paths and SHA-256 unchanged
+PASS gpt nested fragmented reads; unchanged image
+PASS mbr nested fragmented reads; unchanged image
+PASS refused overlap before exposing file; guest MyFS3 OK; image unchanged
+PASS refused sparse before exposing file; guest MyFS3 OK; image unchanged
+PASS refused zero length before exposing file; guest MyFS3 OK; image unchanged
+PASS refused missing end before exposing file; guest MyFS3 OK; image unchanged
+PASS refused file name/parent mismatch before exposing file; guest MyFS3 OK; image unchanged
+PASS refused directory parent sequence before exposing file; guest MyFS3 OK; image unchanged

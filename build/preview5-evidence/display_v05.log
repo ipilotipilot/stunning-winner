@@ -1,0 +1,1 @@
+PASS 3440x1440x16 at 8 MiB; 2x9,907,200 VRAM bytes; guard; QEMU screen dimensions; glyph and icon antialias coverage at 1x/2x; F12 reset; allocation rollback at 4 MiB.

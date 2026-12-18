@@ -75,9 +75,13 @@ def check_desktop(vm):
     vm.button(False)
     assert pixel(vm, 69, 57) == 19  # Close button at the new location
     vm.click(90, 62)               # Minimize, restore using Dock and close
+    # P5 animates for 250 ms. Assert settled scanout, not an interpolation frame.
+    from test_display import wait_for_idle
+    wait_for_idle(vm)
     assert pixel(vm, 69, 57) != 19
     vm.click(441, 429)
     vm.expect("About MyOS")
+    wait_for_idle(vm)
     assert pixel(vm, 69, 57) == 19
     vm.click(70, 62)
     assert pixel(vm, 69, 57) != 19

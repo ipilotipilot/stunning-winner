@@ -288,6 +288,9 @@ p3_acpi_init:
     mov [p3_acpi_cpus],r8d
     mov [p3_acpi_ioapics],r9d
     mov byte [p3_acpi_valid],1
+%ifdef AP_VERIFY_P5
+    call p5_madt_ids       ; validated table at R14; decline x2APIC or ambiguous IDs
+%endif
 .freemadt:
     mov rdi,r14
     call kfree

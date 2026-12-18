@@ -49,6 +49,9 @@ scheduler_init:
     cli
     push rbx
     call p3_acpi_init
+%ifdef AP_VERIFY_P5
+    call p5_ap_verify       ; explicit BIOS laboratory image only, before scheduler lives
+%endif
     mov rax,cr0
     and rax,~(4|8)
     or eax,0x22
@@ -572,4 +575,8 @@ msg_bad_thread db 'Invalid kernel thread exit',0
 
 %ifdef KERNEL_P3_TEST
 %include "tests/kernel_p3_probe.asm"
+%endif
+
+%ifdef AP_VERIFY_P5
+%include "kernel/ap_verify_p5.asm"
 %endif

@@ -1,0 +1,2 @@
+stable: kernel 118885 bytes (233 sectors), IDE 2097152 bytes
+PASS 3 usable trace slots, 64 input trace attempts; lost records reported, cap stopped trace, real VGA motion and Terminal kept working; no further M5 records.

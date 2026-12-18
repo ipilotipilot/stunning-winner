@@ -1,0 +1,5 @@
+PASS MyFS3: one metadata generation per trash/restore; cold reboot preserves original path and bytes
+PASS move: 44 pre-header complete-sector cut points old state; 2 cold QEMU remounts; after header new state
+PASS restore: 44 pre-header complete-sector cut points old state; 2 cold QEMU remounts; after header new state
+PASS refused I/O failure, full table, unrelated .Trash, collisions, missing parent, unmarked items, raw rename and foreign volume
+PASS graphical Files via QMP: cancel, move to Trash, open, restore, cancel purge, confirm permanent removal

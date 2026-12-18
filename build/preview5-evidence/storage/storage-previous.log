@@ -1,0 +1,11 @@
+PASS native ext4 real hierarchy, multi-block and empty reads, bounded path resolution, extension-independent identification; MyFS3 intact
+PASS MBR partition-relative extent reads
+PASS GPT partition-relative extent reads
+PASS real NTFS media recognized; list and resident file read
+PASS partition-relative FAT32 read
+PASS refuse mbr-outside, system FS healthy
+PASS refuse primary-header-crc, system FS healthy
+PASS refuse backup-array-crc, system FS healthy
+PASS refuse ext4-dirty, system FS healthy
+PASS refuse ext4-unsupported, system FS healthy
+PASS refuse ext4-outside, system FS healthy

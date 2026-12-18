@@ -1,0 +1,88 @@
+commands PASS shell
+commands PASS files
+myos PASS desktop, applications, restart and halt
+commands PASS text, clipboard, UTF-8 and pipelines
+display PASS 75 linear modes, full pixels, DAC/RGB, cursor, guard bytes, F12, Esc, timeout
+memory PASS early exception TEST_PM_FAULT
+memory PASS early exception TEST_LM_FAULT
+memory PASS UD
+memory PASS PF
+commands PASS system information and filesystem checks
+myos PASS low RAM, write errors, metadata recovery and checksums
+memory PASS RO
+memory PASS NX
+memory PASS CORRUPT
+memory PASS HEAP
+memory PASS NX detection
+commands PASS boundary cases, completion and history search
+commands PASS all 144 registered names
+integration PASS quick start, Settings, clipboard and protection from conflicting writes
+integration PS/2 ready
+DISPI modes=000000000000004B
+Scheduler: preemptive PIT, single CPU, dynamic kernel threads
+Desktop ready
+Settings
+Display test
+1280x1024  8 bpp
+P4 display preferences saved
+Display confirmed
+1280x1024  8 bpp
+P4 display preferences saved
+UI scale changed
+P4 display preferences saved
+UI scale changed
+P4 display preferences saved
+UI scale changed
+P4 display preferences saved
+UI scale changed
+About MyOS
+
+Traceback (most recent call last):
+  File "<project>/tests/test_integration.py", line 195, in <module>
+    run()
+  File "<project>/tests/test_integration.py", line 190, in run
+    check_scale()
+  File "<project>/tests/test_integration.py", line 148, in check_scale
+    check_about(vm)
+  File "<project>/tests/test_integration.py", line 107, in check_about
+    check_line(66, 30, "x86-64  /  Long Mode  /  MyFS3", 3)
+  File "<project>/tests/test_integration.py", line 106, in check_line
+    check_outline(rows,glyph(ord(char)),2,color,8 if y==30 else 0)
+  File "<project>/tests/test_display_v05.py", line 33, in check_outline
+    assert edges > 0
+           ^^^^^^^^^
+AssertionError
+storage PASS original V0.2 data, migration, target collision and guest remount
+storage PASS original V0.3 data, migration, target collision and guest remount
+storage PASS 256 entries, 16-bit IDs, no slots, reuse and Cyrillic paths
+storage PASS full-volume file, no-space rollback and full CRC scan
+storage PASS large binary stream, unaligned append and recursive copy
+storage PASS 131073-byte save, bounded read, rejection of short buffer and replacement
+storage PASS 255-byte path, malformed UTF-8, growth rollback and invalidated stream
+myos PASS original V0.2 and V0.3 data, IDE migration and backup safety
+storage PASS interrupted metadata commit and previous generation recovery
+storage PASS damaged data rejected by fs_check, fs_read and host checker
+storage PASS 1024 create/remove cycles, verified metadata generation and full space recovery
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 4, 'boot_seconds': 0.242, 'e820_usable_bytes': 3668992, 'managed_bytes': 2576384, 'managed_in_use': 376832, 'free_bytes': 2199552, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 835584, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+myos PASS scrolling, dynamic documents, name and capacity limits
+ram PASS {'memory_mib': 8, 'boot_seconds': 0.264, 'e820_usable_bytes': 7863296, 'managed_bytes': 6770688, 'managed_in_use': 376832, 'free_bytes': 6393856, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 835584, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 16, 'boot_seconds': 0.205, 'e820_usable_bytes': 16251904, 'managed_bytes': 15159296, 'managed_in_use': 376832, 'free_bytes': 14782464, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 835584, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 32, 'boot_seconds': 0.202, 'e820_usable_bytes': 33029120, 'managed_bytes': 31936512, 'managed_in_use': 376832, 'free_bytes': 31559680, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 835584, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 64, 'boot_seconds': 0.318, 'e820_usable_bytes': 66583552, 'managed_bytes': 65490944, 'managed_in_use': 376832, 'free_bytes': 65114112, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 835584, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+commands PASS per-name help and invalid arity
+ram PASS {'memory_mib': 256, 'boot_seconds': 0.448, 'e820_usable_bytes': 267910144, 'managed_bytes': 266805248, 'managed_in_use': 376832, 'free_bytes': 266428416, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 16384, 'kernel_and_runtime_bytes': 847872, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 1024, 'boot_seconds': 0.512, 'e820_usable_bytes': 1073216512, 'managed_bytes': 1072062464, 'managed_in_use': 376832, 'free_bytes': 1071685632, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 65536, 'kernel_and_runtime_bytes': 897024, 'high_physical_address': None}
+commands PASS stream limits, binary data and failed redirections
+boot PASS Long Mode CS64 A20 E820 {'CR0': 2147549201, 'CR3': 327680, 'CR4': 32, 'EFER': 3328}
+boot PASS CPU rejection and corrupted kernel
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 5120, 'boot_seconds': 1.346, 'e820_usable_bytes': 5368183808, 'managed_bytes': 5366702080, 'managed_in_use': 376832, 'free_bytes': 5366325248, 'kernel_reserved_bytes': 434176, 'bitmap_bytes': 393216, 'kernel_and_runtime_bytes': 1224704, 'high_physical_address': 4294971392}
+myos PASS 320 application open/close pairs
+Test failure. See build/verification.json

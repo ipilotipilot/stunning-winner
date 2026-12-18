@@ -534,6 +534,39 @@ term_cmd_rmdir:
     mov edi, 2
     jmp term_remove
 term_cmd_rm:
+    cmp dword [term_argc],1
+    je .regular
+    push rdi
+    mov edi,tr_arg_put
+    call term_equal
+    je .put
+    mov edi,tr_arg_restore
+    call term_equal
+    jne .usage
+    mov ebp,fs_trash_restore
+    jmp .target
+.put:
+    mov ebp,fs_trash_put
+.target:
+    pop rdi
+    mov esi,[term_arg2]
+    call vfs_path
+    test al,al
+    jnz .external
+    call term_lookup
+    jc term_fs_error
+    call rbp
+    jmp term_fs_result
+.usage:
+    pop rdi
+    jmp term_usage
+.external:
+    mov esi,tr_arg_external
+    jmp term_error
+tr_arg_put db '--trash',0
+tr_arg_restore db '--restore',0
+tr_arg_external db 'Trash requires a file on sys:/ (MyFS3).',0
+term_cmd_rm.regular:
     xor edi, edi
 term_remove:
     call term_lookup

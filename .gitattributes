@@ -1,0 +1,3 @@
+# NASM .inc files are guest assembly, not generic text/include files.
+*.asm linguist-language=Assembly linguist-detectable=true
+*.inc linguist-language=Assembly linguist-detectable=true

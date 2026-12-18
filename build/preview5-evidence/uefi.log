@@ -1,0 +1,3 @@
+<project>/candidate/MyOS-V0.5-Preview5-UEFI.img
+PASS protective MBR, both GPT headers/table CRCs, EFI partition GUID, FAT32 cluster count, identical FATs, complete BOOTX64.EFI chain and PE32+ EFI subsystem
+PASS OVMF cold boot twice from GPT/ESP; native PE32+, ExitBootServices, actual kernel, IRQ/PMM, MyFS3, desktop, Terminal, fsck, write/read persistent marker across power cycles; templates byte-identical.

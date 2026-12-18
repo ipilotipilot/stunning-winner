@@ -72,6 +72,15 @@ def check_apps(vm):
         vm.expect("FILES removed")
     vm.key("backspace")
     vm.key("f3")
+    # Preview 5: these files were moved, not destroyed. Verify the GUI
+    # really retained their contents, then purge only our own QA fixtures.
+    for name in ("renamed.txt", "spare.txt"):
+        vm.command("cat /.Trash/qa/" + name)
+        vm.expect("amintz")
+        vm.expect("blue")
+        vm.command("rm /.Trash/qa/" + name)
+    vm.command("rmdir /.Trash/qa")
+    vm.command("rmdir /.Trash")
     vm.command("rm /qa")
     vm.command("rm /moved.txt")
     vm.command("ls /qa")

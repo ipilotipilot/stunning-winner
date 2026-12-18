@@ -1,5 +1,6 @@
 ; Recalculate client areas, positions and input transforms at mode or scale changes.
 layout:
+    call p5_layout_reset
     ; Logical size must always be at least 640x480, including 320x200
     ; pan mode. Clamp scale only when the chosen integer ratio won't fit.
 .validate_scale:
@@ -106,6 +107,11 @@ scale_fits:
     ret
 
 toggle_scale:
+    cmp byte [p5_auto],0
+    je .manual
+    mov byte [p5_auto],0
+    call p5_pref_write
+.manual:
     mov ebx,[ui_scale]
     inc dword [ui_scale]
     cmp dword [ui_scale],8
@@ -174,6 +180,7 @@ window_open:
     jae no_action
     pusha
     movzx esi, al
+    call p5_restore_start
     mov byte [visible+esi], 1
     mov byte [minimized+esi], 0
     mov [active], al
@@ -215,6 +222,10 @@ window_close:
     je no_action
     pusha
     movzx esi, al
+    cmp byte [minimized+esi],0
+    jne .hide
+    call p5_close_state
+.hide:
     mov byte [visible+esi], 0
     mov ebx, APP_COUNT-1
 .find:
@@ -278,7 +289,7 @@ draw_window:
     mov esi,inst_title
 .window_title:
 %endif
-    mov eax, 52
+    mov eax, 72
     mov ebx, 8
     mov edi, C_INK
     call draw_ui_text
@@ -297,12 +308,26 @@ draw_window:
     mov esi,v_dash
     mov edi,C_INK
     call vector_path
+    mov eax,49
+    mov esi,v_lamp
+    mov edi,C_GREEN
+    call vector_path
+    mov esi,p5_plus
+    mov edi,C_INK
+    call vector_path
     add dword [origin_y], 28
     mov eax,[win_w+rbp]
     mov [client_w],eax
     mov eax,[win_h+rbp]
     sub eax,28
     mov [client_h],eax
+    call p5_face_restore
+    jc .done
+    ; Fixed-layout Settings/About still occupy a real full-bounds surface.
+    cmp ebp,APP_ABOUT*4
+    jb .paint_client
+    RECT 0,0,[client_w],[client_h],C_PAPER
+.paint_client:
     mov r11d,[draw_handlers+rbp]
     push rbp
     call r11
@@ -401,6 +426,7 @@ minimize:
     cmp al, NONE
     je no_action
     movzx esi, al
+    call p5_minimize_start
     mov byte [minimized+esi], 1
     jmp window_close
 
@@ -446,6 +472,8 @@ handle_click:
     cmp ecx,41
     jb .miss
 .normal:
+    call p5_full_active
+    jc .windows
     cmp ebx, 27
     jae .popup
     cmp eax, 88
@@ -481,27 +509,20 @@ handle_click:
 .miss:
     ret
 .dock:
-    sub ebx,[extra_y]
-    jb .windows
-    sub eax,[center_x]
-    jb .windows
-    cmp ebx, 404
-    jb .windows
-    cmp ebx, 470
-    jae .miss
-    sub eax, 157
-    cmp eax, 328
-    jae .miss
-    xor edx, edx
-    mov ecx, 82
-    div ecx
-    jmp window_open
+    call p5_dock_hit
+    jc .windows
+    jmp p5_dock_open
 .windows:
     mov edi, APP_COUNT-1
 .check:
     movzx esi, byte [order+edi]
     cmp byte [visible+esi], 0
     je .next
+    cmp byte [p5_mode+rsi],2
+    jne .vis_scene
+    cmp sil,[active]
+    jne .next
+.vis_scene:
     shl esi, 2
     mov eax, [mouse_x]
     sub eax, [win_x+esi]
@@ -535,6 +556,10 @@ handle_click:
 .left:
     cmp ebx, 28
     jb .titlebar
+    mov ecx,esi
+    shr ecx,2
+    cmp byte [p5_mode+rcx],0
+    jne .client
     cmp esi,APP_ABOUT*4
     jae .client
     mov ecx,[win_h+rsi]
@@ -571,16 +596,38 @@ handle_click:
     jb .drag
     cmp eax, 44
     jb minimize
+    cmp eax,46
+    jb .drag
+    cmp eax,64
+    jb p5_fullscreen
 .drag:
+    call p5_title_click
+    jc .no_drag
+    mov ecx,esi
+    shr ecx,2
+    cmp byte [p5_mode+rcx],0
+    jne .no_drag
     mov byte [is_resizing],0
+    mov byte [p5_back_valid],0
     mov [grab_x], eax
     mov [grab_y], ebx
     mov eax, esi
     mov [dragging], al
     LOG msg_drag
+.no_drag:
     ret
 
 drag_window:
+    ; Live motion cancels a pending double-click, not a zero-delta button packet.
+    mov eax,[mouse_x]
+    cmp eax,[p5_last_x]
+    jne .moved
+    mov eax,[mouse_y]
+    cmp eax,[p5_last_y]
+    je .check
+.moved:
+    mov byte [p5_last_title],NONE
+.check:
     movzx esi, byte [dragging]
     call p4_drag_mark
     cmp byte [is_resizing],0
@@ -642,3 +689,5 @@ resize_window:
 
 msg_resize db 'Window resize',0
 msg_drag db 'Window drag',0
+
+%include "gui/fluid_p5.asm"

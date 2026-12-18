@@ -1,4 +1,4 @@
-; NTFS 3.1 bounded read-only root. Supported geometry: 512/4096/1024/4096.
+; NTFS 3.1 bounded read-only directory walk and nonresident data runs. Supported geometry: 512/4096/1024/4096.
 ; All sectors go through the checked, secondary-IDE-only uide_read routine.
 section .bss
 alignb 8
@@ -9,12 +9,17 @@ nt_path resd 1
 nt_len resd 1
 nt_pass resd 1                        ; 0 validate, 1 list, 2 look up
 nt_ref resq 1
-nt_root_seq resw 1
+nt_parent resd 1                      ; current directory record + sequence
+nt_parent_seq resw 1
 alignb 4
 nt_index resd 1
 nt_index_size resd 1
 nt_data resd 1                        ; resident address or 0
-nt_file_lba resd 1
+nt_next_path resd 1
+nt_depth resd 1
+nt_ancestors resd 17                  ; root + up to 16 resolved directories
+nt_nruns resd 1
+nt_runs resd 2*64                     ; physical start LBA, end virtual sector (exclusive)
 alignb 8
 nt_rec resb 1024
 nt_idx resb 4096
@@ -184,9 +189,21 @@ nt_attr:
 .ok:
     clc
     ret
-; Validate a single real allocated run; exact VCN range, runlist terminator,
-; initialized length and partition bounds. Returns EAX=start LBA, ECX=file size.
+ ; System streams ($MFT and $I30 allocations) still need physical contiguity.
 nt_run:
+    call nt_map
+    jc fx_bad
+    cmp dword [nt_nruns],1
+    jne fx_bad
+    mov eax,[nt_runs]
+    clc
+    ret
+
+; Fully decode mapping pairs BEFORE making any data accessible. Each offset
+; is signed and relative to the START LCN of the previous run. A zero offset
+; width is a sparse hole (unsupported). Exact allocation/init sizes required.
+; Input RBX = checked nonresident attribute; returns ECX = logical byte size.
+nt_map:
     cmp byte [rbx+8],1
     jne fx_bad
     cmp dword [rbx+4],64
@@ -200,66 +217,108 @@ nt_run:
     jb fx_bad
     cmp esi,[rbx+4]
     jae fx_bad
-    add esi,ebx
-    movzx eax,byte [rsi]
-    inc esi
-    mov edx,eax
-    and eax,15
+    lea rsi,[rbx+rsi]
+    mov edi,[rbx+4]
+    add rdi,rbx                       ; byte past end of attribute
+    xor r8d,r8d                       ; previous physical LCN
+    xor r9d,r9d                       ; total virtual clusters
+    xor r10d,r10d                     ; validated runs
+.pair:
+    cmp rsi,rdi
+    jae fx_bad
+    movzx edx,byte [rsi]
+    inc rsi
+    test edx,edx
+    jz .end
+    cmp r10d,64
+    jae fx_bad
+    mov ecx,edx
+    and ecx,15
     shr edx,4
-    cmp eax,1
+    cmp ecx,1
     jb fx_bad
-    cmp eax,4
+    cmp ecx,4
     ja fx_bad
     cmp edx,1
     jb fx_bad
     cmp edx,4
     ja fx_bad
-    lea edi,[rsi+rax]
-    add edi,edx
-    sub edi,ebx
-    cmp edi,[rbx+4]
-    jae fx_bad
-    mov ecx,eax
-    xor r8d,r8d
-.l:
-    shl r8d,8
-    mov r8b,[rsi+rcx-1]
-    loop .l
-    test r8d,r8d
+    lea rax,[rsi+rcx]
+    add rax,rdx
+    cmp rax,rdi
+    jae fx_bad                        ; must still have room for terminator
+    lea rsi,[rsi+rcx]
+    xor r11d,r11d
+.length:
+    shl r11,8
+    dec rsi
+    mov r11b,[rsi]
+    loop .length
+    test r11,r11
     jz fx_bad
-    add esi,eax
-    test byte [rsi+rdx-1],0x80     ; first LCN is an absolute positive delta
-    jnz fx_bad
+    mov rsi,rax                       ; just past signed delta bytes
+    movsx r12,byte [rax-1]
     mov ecx,edx
-    xor eax,eax
-.p:
-    shl eax,8
-    mov al,[rsi+rcx-1]
-    loop .p
-    cmp byte [rsi+rdx],0
-    jne fx_bad                       ; fragmented/extended: refuse before copying
-    test eax,eax
+    dec ecx
+    jz .delta_done
+.delta:
+    dec rax
+    shl r12,8
+    mov r12b,[rax-1]
+    loop .delta
+.delta_done:
+    add r8,r12
+    jle fx_bad
+    lea rax,[r8+r11]                  ; one past this physical run
+    mov ecx,[nt_blocks]
+    cmp rax,rcx
+    ja fx_bad
+    add r9,r11
+    cmp r9,rcx
+    ja fx_bad
+    ; Reject duplicate/overlapping physical extents (including backward runs).
+    xor edx,edx
+    xor ebp,ebp                       ; previous virtual end, sectors
+    lea r13,[r8*8]
+    shl rax,3
+.overlap:
+    cmp edx,r10d
+    je .save
+    mov ecx,[abs nt_runs+rdx*8]
+    mov r12d,[abs nt_runs+rdx*8+4]
+    sub r12d,ebp
+    add r12d,ecx
+    cmp r13d,r12d
+    jae .advance
+    cmp eax,ecx
+    ja fx_bad
+.advance:
+    mov ebp,[abs nt_runs+rdx*8+4]
+    inc edx
+    jmp .overlap
+.save:
+    mov [abs nt_runs+r10*8],r13d
+    lea eax,[r9*8]
+    mov [abs nt_runs+r10*8+4],eax
+    inc r10d
+    jmp .pair
+.end:
+    test r10d,r10d
     jz fx_bad
-    lea rcx,[rax+r8]
-    mov edi,[nt_blocks]
-    cmp rcx,rdi
-    ja fx_bad
-    lea ecx,[r8-1]
-    cmp rcx,[rbx+24]
+    lea rax,[r9-1]
+    cmp rax,[rbx+24]
     jne fx_bad
-    mov ecx,r8d
-    shl rcx,12
-    cmp rcx,[rbx+40]
+    shl r9,12
+    cmp r9,[rbx+40]
     jne fx_bad
-    mov rdx,[rbx+48]
-    cmp rdx,rcx
+    mov rcx,[rbx+48]
+    cmp rcx,r9
     ja fx_bad
-    cmp rdx,[rbx+56]
+    cmp rcx,[rbx+56]
     jne fx_bad
-    cmp rdx,0x40000000
+    cmp rcx,0x40000000
     ja fx_bad
-    mov ecx,edx
-    shl eax,3
+    mov [nt_nruns],r10d
     clc
     ret
 nt_mount:
@@ -306,13 +365,17 @@ nt_mount:
     jb fx_bad
     cmp dword [rsi+8],0x0103         ; v3.1 + clear volume flags, incl dirty
     jne fx_bad
+    mov dword [nt_parent],5
+    mov dword [nt_ancestors],5
+    mov dword [nt_depth],0
     mov eax,5
     call nt_record
     jc fx_bad
+nt_dir:
     test byte [nt_rec+22],2
     jz fx_bad
     mov ax,[nt_rec+16]
-    mov [nt_root_seq],ax
+    mov [nt_parent_seq],ax
     mov eax,0x90
     mov edx,1
     call nt_attr
@@ -444,9 +507,10 @@ nt_entries:
     mov rax,[rbx+16]
     shl rax,16
     shr rax,16
-    cmp rax,5
+    mov ecx,[nt_parent]
+    cmp rax,rcx
     jne fx_bad
-    mov ax,[nt_root_seq]
+    mov ax,[nt_parent_seq]
     cmp [rbx+16+6],ax
     jne fx_bad
     cmp word [rbx+4],0
@@ -522,24 +586,75 @@ nt_entries:
     ret
 nt_list:
     cmp byte [rsi],0
-    jne nt_term_error
+    je .show
+    call nt_walk
+    jc nt_term_error
+    call nt_descend
+    jc nt_term_error
+.show:
     mov dword [nt_pass],1
     call nt_entries
     jc nt_term_error
     ret
-nt_open:
+
+; Enter a checked directory and reject cycles even when an index is damaged.
+nt_descend:
+    mov eax,[nt_ref]
+    mov ecx,[nt_depth]
+    cmp ecx,16
+    jae nt_err
+    xor edx,edx
+.seen:
+    cmp eax,[abs nt_ancestors+rdx*4]
+    je nt_err
+    inc edx
+    cmp edx,ecx
+    jbe .seen
+    mov [nt_depth],edx
+    mov [abs nt_ancestors+rdx*4],eax
+    mov [nt_parent],eax
+    jmp nt_dir
+
+; Resolve nonempty components; all directory keys and FILE_NAME records must
+; agree on parent, sequence and spelling. No aliases, links or dot traversal.
+nt_walk:
+    xor ecx,ecx
+.total:
+    cmp byte [rsi+rcx],0
+    je .component
+    inc ecx
+    cmp ecx,255
+    jbe .total
+    jmp nt_err
+.component:
     mov [nt_path],esi
     xor ecx,ecx
 .len:
-    cmp byte [rsi+rcx],0
-    je .got
+    mov al,[rsi+rcx]
+    test al,al
+    jz .last
+    cmp al,'/'
+    je .next
     inc ecx
-    cmp ecx,255
-    jbe .len
-    jmp nt_err
+    jmp .len
+.next:
+    lea eax,[rsi+rcx+1]
+    mov [nt_next_path],eax
+    jmp .got
+.last:
+    mov dword [nt_next_path],0
 .got:
     test ecx,ecx
     jz nt_err
+    cmp byte [rsi],'.'
+    jne .lookup
+    cmp ecx,1
+    je nt_err
+    cmp ecx,2
+    jne .lookup
+    cmp byte [rsi+1],'.'
+    je nt_err
+.lookup:
     mov [nt_len],ecx
     mov qword [nt_ref],0
     mov dword [nt_pass],2
@@ -553,8 +668,6 @@ nt_open:
     mov ax,[nt_ref+6]
     cmp ax,[nt_rec+16]
     jne nt_err
-    test byte [nt_rec+22],2
-    jnz nt_err
     ; The directory key must agree with the indexed live record's own
     ; FILE_NAME and 48-bit parent reference + sequence. Refuse hard links /
     ; multiple name attributes rather than selecting an ambiguous stream.
@@ -566,11 +679,12 @@ nt_open:
     jne nt_err
     cmp ecx,66
     jb nt_err
-    cmp dword [rsi],5
+    mov eax,[nt_parent]
+    cmp [rsi],eax
     jne nt_err
     cmp word [rsi+4],0
     jne nt_err
-    mov ax,[nt_root_seq]
+    mov ax,[nt_parent_seq]
     cmp ax,[rsi+6]
     jne nt_err
     movzx edx,byte [rsi+64]
@@ -600,6 +714,20 @@ nt_open:
     jb nt_err
     test dword [rsi+32],0x4e00
     jnz nt_err
+    cmp dword [nt_next_path],0
+    je .found
+    call nt_descend
+    jc nt_err
+    mov esi,[nt_next_path]
+    jmp .component
+.found:
+    clc
+    ret
+nt_open:
+    call nt_walk
+    jc nt_err
+    test byte [nt_rec+22],2
+    jnz nt_err
     mov eax,0x80
     xor edx,edx
     call nt_attr
@@ -610,9 +738,8 @@ nt_open:
     mov [nt_data],esi
     jmp .size
 .nr:
-    call nt_run
+    call nt_map
     jc nt_err
-    mov [nt_file_lba],eax
 .size:
     cmp ecx,1048576
     ja nt_err
@@ -629,7 +756,19 @@ nt_sector:
     clc
     ret
 .nr:
-    add eax,[nt_file_lba]
+    xor r10d,r10d
+    xor r11d,r11d
+.find:
+    cmp r11d,[nt_nruns]
+    jae nt_err
+    cmp eax,[abs nt_runs+r11*8+4]
+    jb .mapped
+    mov r10d,[abs nt_runs+r11*8+4]
+    inc r11d
+    jmp .find
+.mapped:
+    sub eax,r10d
+    add eax,[abs nt_runs+r11*8]
     jc nt_err
     call uide_read
     jc nt_err

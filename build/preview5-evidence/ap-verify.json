@@ -1,0 +1,106 @@
+{
+  "scope": "Separate BIOS QEMU TCG diagnostic; guest APs run only a private first-party sum, not general SMP scheduling.",
+  "image_sha256": "de95f30a462c71a303e068410206c913fd45c3998bf2fb0c81eb2623fa3c9a53",
+  "runs": [
+    {
+      "configured_vcpus": 1,
+      "qmp_vcpus": 1,
+      "ap_jobs": {},
+      "qmp_parked_stack_pointers": {},
+      "post_probe_desktop": true,
+      "post_probe_process_demo": true
+    },
+    {
+      "configured_vcpus": 2,
+      "qmp_vcpus": 2,
+      "ap_jobs": {
+        "1": 84610536
+      },
+      "qmp_parked_stack_pointers": {
+        "1": 1244560
+      },
+      "post_probe_desktop": true,
+      "post_probe_process_demo": true
+    },
+    {
+      "configured_vcpus": 4,
+      "qmp_vcpus": 4,
+      "ap_jobs": {
+        "1": 84610536,
+        "2": 84701620,
+        "3": 84792753
+      },
+      "qmp_parked_stack_pointers": {
+        "1": 1244560,
+        "2": 1245584,
+        "3": 1246608
+      },
+      "post_probe_desktop": true,
+      "post_probe_process_demo": true
+    },
+    {
+      "configured_vcpus": 8,
+      "qmp_vcpus": 8,
+      "ap_jobs": {
+        "1": 84610536,
+        "2": 84701620,
+        "3": 84792753,
+        "4": 84883935,
+        "5": 84975166,
+        "6": 85066446,
+        "7": 85157775
+      },
+      "qmp_parked_stack_pointers": {
+        "1": 1244560,
+        "2": 1245584,
+        "3": 1246608,
+        "4": 1247632,
+        "5": 1248656,
+        "6": 1249680,
+        "7": 1250704
+      },
+      "post_probe_desktop": true,
+      "post_probe_process_demo": true
+    },
+    {
+      "configured_vcpus": 16,
+      "qmp_vcpus": 16,
+      "ap_jobs": {
+        "1": 84610536,
+        "2": 84701620,
+        "3": 84792753,
+        "4": 84883935,
+        "5": 84975166,
+        "6": 85066446,
+        "7": 85157775,
+        "8": 85249153,
+        "9": 85340580,
+        "10": 85432056,
+        "11": 85523581,
+        "12": 85615155,
+        "13": 85706778,
+        "14": 85798450,
+        "15": 85890171
+      },
+      "qmp_parked_stack_pointers": {
+        "1": 1244560,
+        "2": 1245584,
+        "3": 1246608,
+        "4": 1247632,
+        "5": 1248656,
+        "6": 1249680,
+        "7": 1250704,
+        "8": 1251728,
+        "9": 1252752,
+        "10": 1253776,
+        "11": 1254800,
+        "12": 1255824,
+        "13": 1256848,
+        "14": 1257872,
+        "15": 1258896
+      },
+      "post_probe_desktop": true,
+      "post_probe_process_demo": true
+    }
+  ]
+}

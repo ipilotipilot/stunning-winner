@@ -4,24 +4,49 @@ render:
     call installer_boot_once
 %endif
     call dp_restore_once
+    call p5_pref_restore
     call p4_clip_begin
+    call p5_back_restore
+    jc .scene_done
+    call p5_full_active
+    jnc .normal_scene
+    RECT 0,0,[desk_w],[desk_h],C_PAPER
+    movzx esi,byte [active]
+    call draw_window
+    jmp .present
+.normal_scene:
     call desktop
     xor ebp, ebp
 .windows:
     movzx esi, byte [order+ebp]
     cmp byte [visible+esi], 0
     je .next
+    cmp byte [p5_mode+rsi],2 ; inactive exclusive scene
+    je .next
+    mov eax,esi
+    cmp al,[p5_anim_id]
+    je .next
+    call p5_back_capture
     push rbp
+    push rsi
     call draw_window
+    pop rsi
+    call p5_face_capture
     pop rbp
 .next:
     inc ebp
     cmp ebp, APP_COUNT
     jb .windows
+    jmp .overlays
+.scene_done:
+    movzx esi,byte [active]
+    call draw_window
+.overlays:
     cmp byte [menu_open], 0
     je .present
     call draw_menu
 .present:
+    call p5_anim_draw
     cmp byte [p4_source_menu],0
     je .no_sources
     call p4_source_draw
@@ -127,66 +152,7 @@ desktop:
     mov edi, C_RED
     call draw_ui_text
 .dock:
-    mov eax,[center_x]
-    mov [origin_x],eax
-    mov eax,[extra_y]
-    mov [origin_y],eax
-    mov eax,153
-    mov ebx,407
-    mov ecx,336
-    mov edx,66
-    mov edi,C_SHADOW
-    call rounded_rect
-    sub eax,2
-    sub ebx,3
-    mov edi,C_PAPER
-    call rounded_rect
-    xor ebp, ebp
-.icons:
-    imul eax, ebp, 82
-    add eax,[center_x]
-    add eax, 180
-    mov [origin_x], eax
-    mov eax,[extra_y]
-    add eax,410
-    mov [origin_y],eax
-    mov eax, ebp
-    cmp al, [active]
-    jne .normal
-    mov eax,-18
-    mov ebx,-4
-    mov ecx,72
-    mov edx,62
-    mov edi,C_BLUE
-    call rounded_rect
-.normal:
-    call draw_icon
-    mov ebx, ebp
-    shl ebx, 2
-    mov esi, [dock_names+ebx]
-    call ui_text_width
-    mov eax,36
-    sub eax,ecx
-    sar eax,1
-    mov ebx, 40
-    mov edi, C_INK
-    call draw_ui_text
-    cmp byte [visible+ebp], 0
-    jne .dot
-    cmp byte [minimized+ebp], 0
-    je .next
-    RECT 14, 54, 8, 2, C_MUTED
-    jmp .next
-.dot:
-    RECT 14, 54, 8, 2, C_ACCENT
-.next:
-    inc ebp
-    cmp ebp, 4
-    jb .icons
-    xor eax, eax
-    mov [origin_x], eax
-    mov [origin_y], eax
-    ret
+    jmp p5_dock_draw
 
 ; AX вершина X, BX вершина Y, CX основание Y, DX наклон (1 или 2).
 triangle:

@@ -1506,7 +1506,7 @@
       "verified": true
     }
   ],
-  "image_sha256": "b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53",
+  "image_sha256": "bc6122feadc5b1a2c578c5bd7dde3dfd2b92d70e404be85d9f9cfa8efe519b9d",
   "guest_mib": 32,
   "qemu": "Debian 1:10.0.13+ds-0+deb13u1"
 }

@@ -48,6 +48,8 @@ mode_format:
     ret
 
 settings_draw:
+    cmp byte [p4_settings_page],2
+    je p5_options_draw
     cmp byte [p4_settings_page],1
     je p4_input_draw
     RECT 0, 0, 480, 304, C_PAPER
@@ -95,7 +97,8 @@ settings_draw:
 .actions:
     BUTTON 408, 34, 58, mode_prev
     BUTTON 408, 192, 58, mode_next
-    UI_TEXT 14, 228, mode_hint, C_MUTED
+    BUTTON 14,222,142,p5_preferences
+    BUTTON 162,222,175,p5_rec_button
     BUTTON 362, 222, 104, mode_test
     RECT 12, 254, 456, 1, C_LINE
     mov esi,theme_light
@@ -117,6 +120,8 @@ settings_draw:
     ret
 
 settings_click:
+    cmp byte [p4_settings_page],2
+    je p5_options_click
     cmp byte [p4_settings_page],1
     je p4_input_click
     cmp ebx, 31
@@ -165,6 +170,18 @@ settings_click:
     jae p4_open_input_settings
     ret
 .test:
+    cmp ebx,222
+    jb .done
+    cmp ebx,245
+    jae .done
+    cmp eax,14
+    jb .done
+    cmp eax,156
+    jb p5_options_open
+    cmp eax,162
+    jb .done
+    cmp eax,337
+    jb p5_apply_scale
     cmp eax,362
     jb .done
     cmp ebx,245
@@ -173,8 +190,14 @@ settings_click:
     ret
 
 settings_key:
+    cmp byte [p4_settings_page],2
+    je p5_options_key
     cmp byte [p4_settings_page],1
     je p4_input_key
+    cmp al,'d'
+    je p5_options_open
+    cmp al,'a'
+    je p5_apply_scale
     cmp ah,0x25
     je p4_open_input_settings
     cmp al, 't'
@@ -227,6 +250,12 @@ display_preview:
     mov eax, [mode_choice]
     call video_set
     jc display_undo
+    cmp byte [p5_auto],0
+    je .scale_done
+    call p5_recommend_scale
+    mov [ui_scale],eax
+    call layout
+.scale_done:
     mov eax, [seconds]
     add eax, 15
     mov [mode_deadline], eax
@@ -264,6 +293,8 @@ log_mode:
     ret
 
 display_poll:
+    call p5_layer_reap
+    call p5_anim_poll
     cmp byte [previewing], 0
     je .done
     mov eax, [mode_deadline]

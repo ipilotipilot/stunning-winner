@@ -1,0 +1,5 @@
+PASS secondary IDE; fragmented 3-cluster FAT32 file; zero length; visible names; ELF header only; multi-file/mixed VFS reads; independent MyFS3 writes; user disk unchanged
+PASS missing user disk: no fallback to system drive, MyFS3 remains healthy
+PASS BPB exceeding the actual IDENTIFY capacity is refused
+PASS cyclic file chain refused before streaming
+PASS active FAT copy selection and non-contiguous multi-cluster root directory

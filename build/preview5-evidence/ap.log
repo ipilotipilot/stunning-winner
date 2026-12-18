@@ -1,0 +1,6 @@
+stable: kernel 118813 bytes (233 sectors), IDE 2097152 bytes
+PASS boot 1 vCPU; 0 separate AP results; desktop and process-demo after probe.
+PASS boot 2 vCPU; 1 separate AP results; desktop and process-demo after probe.
+PASS boot 4 vCPU; 3 separate AP results; desktop and process-demo after probe.
+PASS boot 8 vCPU; 7 separate AP results; desktop and process-demo after probe.
+PASS boot 16 vCPU; 15 separate AP results; desktop and process-demo after probe.

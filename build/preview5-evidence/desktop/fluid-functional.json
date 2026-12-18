@@ -1,0 +1,135 @@
+{
+  "window_geometry": {
+    "normal": [
+      130,
+      61,
+      480,
+      332
+    ],
+    "workspace": [
+      1,
+      28,
+      637,
+      371
+    ],
+    "exclusive": [
+      0,
+      0,
+      640,
+      480
+    ],
+    "exact_restore": true
+  },
+  "minimize": {
+    "inward_scene_frames": 15,
+    "outward_scene_frames": 15,
+    "reversed_midflight": true
+  },
+  "reduce_motion": "Settings toggle performs immediate minimize, writes 6-byte MDK5 config",
+  "native_scanout": {
+    "1920x1080": {
+      "bpp": 32,
+      "scale_percent": 150,
+      "edges": {
+        "left": {
+          "samples": 1080,
+          "nonblack": 1080,
+          "distinct_colors": 5
+        },
+        "right": {
+          "samples": 1080,
+          "nonblack": 1080,
+          "distinct_colors": 6
+        },
+        "top": {
+          "samples": 1920,
+          "nonblack": 1920,
+          "distinct_colors": 1
+        },
+        "bottom": {
+          "samples": 1920,
+          "nonblack": 1920,
+          "distinct_colors": 1
+        }
+      }
+    },
+    "2560x1440": {
+      "bpp": 32,
+      "scale_percent": 175,
+      "edges": {
+        "left": {
+          "samples": 1440,
+          "nonblack": 1440,
+          "distinct_colors": 5
+        },
+        "right": {
+          "samples": 1440,
+          "nonblack": 1440,
+          "distinct_colors": 6
+        },
+        "top": {
+          "samples": 2560,
+          "nonblack": 2560,
+          "distinct_colors": 1
+        },
+        "bottom": {
+          "samples": 2560,
+          "nonblack": 2560,
+          "distinct_colors": 1
+        }
+      }
+    },
+    "3440x1440": {
+      "bpp": 16,
+      "scale_percent": 175,
+      "edges": {
+        "left": {
+          "samples": 1440,
+          "nonblack": 1440,
+          "distinct_colors": 4
+        },
+        "right": {
+          "samples": 1440,
+          "nonblack": 1440,
+          "distinct_colors": 6
+        },
+        "top": {
+          "samples": 3440,
+          "nonblack": 3440,
+          "distinct_colors": 1
+        },
+        "bottom": {
+          "samples": 3440,
+          "nonblack": 3440,
+          "distinct_colors": 2
+        }
+      }
+    },
+    "3840x2160": {
+      "bpp": 16,
+      "scale_percent": 200,
+      "edges": {
+        "left": {
+          "samples": 2160,
+          "nonblack": 2160,
+          "distinct_colors": 4
+        },
+        "right": {
+          "samples": 2160,
+          "nonblack": 2160,
+          "distinct_colors": 6
+        },
+        "top": {
+          "samples": 3840,
+          "nonblack": 3840,
+          "distinct_colors": 1
+        },
+        "bottom": {
+          "samples": 3840,
+          "nonblack": 3840,
+          "distinct_colors": 1
+        }
+      }
+    }
+  }
+}

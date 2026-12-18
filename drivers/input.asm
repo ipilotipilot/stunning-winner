@@ -10,6 +10,17 @@ bits 64
 %define PS2_GAP_TICKS ((TIMER_HZ + 3) / 4)
 %define KEV_LAYOUT 0x20000
 
+; Release image: no trace hooks, ring, or mouse telemetry compiled in.
+%macro M5 1
+%ifdef MOUSE_TRACE_P5
+    pushfq
+    pusha
+    call m5_%1
+    popa
+    popfq
+%endif
+%endmacro
+
 ; Wait for IBF to clear. CF reports timeouts and absent controller.
 ps2_write_ready:
     push rax
@@ -58,7 +69,13 @@ ps2_read:
     in al, 0x60
     and dl, 0xe0
     cmp dl, bl
+%ifdef MOUSE_TRACE_P5
+    jne .again
+    M5 aux_reply
+    jmp .done
+%else
     je .done
+%endif
 .again:
     pause
     loop .wait
@@ -88,6 +105,7 @@ ps2_apply_config:
 ; AL = device command, BL = 0 for keyboard or 20h for mouse.
 ; Retry twice on explicit RESEND. Only FAh confirms acceptance.
 ps2_send:
+    M5 aux_command
     mov bh, al
     mov edi, 3
 .retry:
@@ -185,6 +203,7 @@ input_init:
     jc .finish
     call ps2_read
     jc .finish
+    M5 device_id
     mov cl, 3
     test al, al
     jz .mouse_framed
@@ -224,6 +243,7 @@ input_init:
 .none:
     LOG msg_no_input
 .return:
+    M5 config
     popa
     popfq
     ret
@@ -231,6 +251,9 @@ input_init:
 ; One producer on the bootstrap CPU. Publish only complete events.
 ; The bounded drain handles back-to-back bytes on either IRQ.
 input_irq:
+%ifdef MOUSE_TRACE_P5
+    mov [m5_irq],al          ; PIC vector 21h or 2ch at dispatch
+%endif
     mov r10d, 16
 .next:
     in al, 0x64
@@ -240,6 +263,7 @@ input_irq:
     jz .done
     mov dl, al
     in al, 0x60
+    M5 aux_wire
     test dl, 0xc0
     jnz .bad
     test dl, 0x20
@@ -254,6 +278,7 @@ input_irq:
     ; An AUX error cannot invalidate an E0 keyboard prefix, or vice versa.
     test dl, 0x20
     jz .bad_key
+    M5 wire_error
     mov byte [ps2_packet_n], 0
     jmp .dropped
 .bad_key:
@@ -281,9 +306,16 @@ ps2_mouse_byte:
     xor esi, esi
     mov byte [ps2_packet_n], 0
     inc dword [ps2_resyncs]
+    M5 expired
 .start:
     test al, 8                ; first byte has the sync bit set
+%ifdef MOUSE_TRACE_P5
+    jnz .store
+    M5 orphan
+    ret
+%else
     jz .done
+%endif
 .store:
     mov [ps2_mouse_tick], ecx
     mov [ps2_packet+rsi], al
@@ -291,17 +323,26 @@ ps2_mouse_byte:
     mov [ps2_packet_n], sil
     cmp sil, [ps2_packet_len]
     jb .done
+    M5 packet
     mov byte [ps2_packet_n], 0
     mov ebx, [mouse_tail]
     lea ecx, [rbx+1]
     and ecx, PS2_MASK
     cmp ecx, [mouse_head]
+%ifdef MOUSE_TRACE_P5
+    jne .space
+    M5 full
+    jmp ps2_overrun
+.space:
+%else
     je ps2_overrun
+%endif
     mov al, [ps2_mod]
     mov [ps2_packet+3], al     ; wheel byte, if any, is consumed; GUI uses X/Y
     mov eax, [ps2_packet]
     mov [mouse_queue+rbx*4], eax
     mov [mouse_tail], ecx
+    M5 queued
 .done:
     ret
 
@@ -515,6 +556,7 @@ poll_mouse:
     inc ebx
     and ebx, PS2_MASK
     mov [mouse_head], ebx
+    M5 dequeued
     mov edx, esi
     shr edx, 24
     call ps2_modifiers
@@ -530,6 +572,9 @@ poll_mouse:
     jz .x
     sub eax, 256
 .x:
+%ifdef MOUSE_TRACE_P5
+    mov [m5_dx],eax
+%endif
     lea rdi,[input_xremain]
     call input_scaled_delta
     add eax, [pointer_x]
@@ -553,6 +598,9 @@ poll_mouse:
     sub eax, 256
 .y:
     neg eax
+%ifdef MOUSE_TRACE_P5
+    mov [m5_dy],eax
+%endif
     lea rdi,[input_yremain]
     call input_scaled_delta
     add eax, [pointer_y]
@@ -567,6 +615,7 @@ poll_mouse:
     cmova eax,ecx
     mov [mouse_y], eax
 .buttons:
+    M5 delivered
     and dl, 3
     cmp dl, [mouse_down]
     je .motion
@@ -798,3 +847,7 @@ alignb 4
 key_queue resd PS2_MASK+1
 mouse_queue resd PS2_MASK+1
 section .text
+
+%ifdef MOUSE_TRACE_P5
+%include "drivers/mouse_trace_p5.asm"
+%endif

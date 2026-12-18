@@ -394,10 +394,20 @@ files_draw:
     BUTTON  48, 6, 56, files_new_label
     BUTTON 108, 6, 70, files_dir_label
     BUTTON 182, 6, 48, files_open_label
+    mov eax,[files_selected]
+    call fs_entry
+    jc .normal_buttons
+    cmp byte [rbx+TR_FLAG],TR_FILE
+    jne .normal_buttons
+    BUTTON 234, 6, 62, files_restore_label
+    BUTTON 404, 6, 68, files_purge_label
+    jmp .common_buttons
+.normal_buttons:
     BUTTON 234, 6, 62, files_rename_label
+    BUTTON 404, 6, 68, files_delete_label
+.common_buttons:
     BUTTON 300, 6, 48, files_copy_label
     BUTTON 352, 6, 48, files_move_label
-    BUTTON 404, 6, 68, files_delete_label
     mov eax, [files_cwd]
     mov edi, files_path
     call fs_path
@@ -543,7 +553,22 @@ files_draw:
     mov edx, [files_error]
     jmp path_prompt_draw
 .confirm:
+    mov eax,[files_target]
+    call fs_entry
+    jc .ordinary_confirm
+    cmp byte [rbx+FE_KIND],2
+    je .dir_confirm
+    cmp byte [rbx+TR_FLAG],TR_FILE
+    je .purge_confirm
+.ordinary_confirm:
     APP_STATUS 12, 42, files_delete_prompt, C_RED
+    jmp .confirm_name
+.dir_confirm:
+    APP_STATUS 12, 42, files_dir_delete_prompt, C_RED
+    jmp .confirm_name
+.purge_confirm:
+    APP_STATUS 12, 42, files_purge_prompt, C_RED
+.confirm_name:
     mov esi, files_target_name
     mov ecx, 38
     call path_tail
@@ -799,6 +824,10 @@ files_key:
     cmp ah, 0x53
     je files_delete
     or al, 32
+    cmp al, 't'
+    je files_open_trash
+    cmp al, 'u'
+    je files_restore
     cmp al, 'n'
     je files_new
     cmp al, 'd'
@@ -874,7 +903,35 @@ files_new:
 files_dir:
     mov al, FILES_DIR
     jmp files_begin
+files_open_trash:
+    mov al,APP_FILES
+    call window_open
+    call files_cancel
+    mov dword [files_error],0
+    call fs_trash_root
+    jc files_failure
+    mov [files_cwd],eax
+    mov byte [files_filter],0
+    mov dword [files_selected],0
+    mov dword [files_index],0
+    LOG files_log_trash_open
+    jmp files_rebuild
+files_restore:
+    mov eax,[files_selected]
+    test eax,eax
+    jz files_no_selection
+    call fs_trash_restore
+    jc files_failure
+    LOG files_log_restored
+    mov dword [files_selected],0
+    jmp files_refresh
 files_rename:
+    mov eax,[files_selected]
+    call fs_entry
+    jc .ordinary
+    cmp byte [rbx+TR_FLAG],TR_FILE
+    je files_restore
+.ordinary:
     mov al, FILES_RENAME
     jmp files_begin
 files_copy:
@@ -965,6 +1022,18 @@ files_accept:
     mov esi, files_log_copied
     jmp .success
 .delete:
+    call fs_entry
+    jc files_failure
+    cmp byte [rbx+FE_KIND],2
+    je .permanent                    ; explicit empty-folder removal, as in Preview 4
+    cmp byte [rbx+TR_FLAG],TR_FILE
+    je .permanent                    ; prompt explicitly said permanent
+    call fs_trash_put
+    jc files_failure
+    xor eax,eax
+    mov esi,files_log_trashed
+    jmp .success
+.permanent:
     call fs_remove
     jc files_failure
     xor eax, eax
@@ -1006,7 +1075,9 @@ files_open_label    db 'Open',0
 files_rename_label  db 'Rename',0
 files_copy_label    db 'Copy',0
 files_move_label    db 'Move',0
-files_delete_label  db 'Delete',0
+files_delete_label  db 'Remove',0
+files_restore_label db 'Restore',0
+files_purge_label db 'Purge',0
 files_name_label    db 'Name',0
 files_kind_label    db 'Kind',0
 files_bytes_label   db 'Bytes',0
@@ -1015,14 +1086,19 @@ files_dir_kind      db 'Folder',0
 files_empty         db 'Empty folder. Try +File or +Folder.',0
 files_prev          db '^',0
 files_next          db 'v',0
-files_keys          db 'N File   D Folder   R Rename   C Copy   M Move   Del',0
+files_keys          db 'N File   D Folder   R Rename   T Trash   U Restore',0
 files_hint          db 'Enter Open   Backspace Up   Ctrl+F Find   Click to sort',0
 files_file_prompt   db 'New file name',0
 files_dir_prompt    db 'New folder name',0
 files_rename_prompt db 'New name',0
 files_copy_prompt   db 'Copy to path, including the new name',0
 files_move_prompt   db 'Move to path, including the new name',0
-files_delete_prompt db 'Delete this item? Enter confirms, Esc cancels.',0
+files_delete_prompt db 'Move this file to Trash? Enter confirms, Esc cancels.',0
+files_purge_prompt db 'Permanently delete this trashed file? Enter / Esc',0
+files_dir_delete_prompt db 'Permanently remove this empty folder? Enter / Esc',0
+files_log_trashed db 'FILES removed from folder to Trash',0
+files_log_restored db 'FILES restored from Trash',0
+files_log_trash_open db 'FILES opened Trash',0
 files_select_hint   db 'Select a file or folder first.',0
 files_changed       db 'Item changed in another window. Try again.',0
 files_log_dir       db 'FILES opened dir',0

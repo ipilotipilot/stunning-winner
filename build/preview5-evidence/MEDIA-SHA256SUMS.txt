@@ -1,0 +1,7 @@
+46de386b5136efc242160deaac3626170e2a763b75fc027599e1816877345016  MyOS-V0.5-Preview5-Installer.img
+bc6122feadc5b1a2c578c5bd7dde3dfd2b92d70e404be85d9f9cfa8efe519b9d  MyOS-V0.5-Preview5-Installed.img
+a65c7736074b4fc9159ade6ca6d360c66ad520806a0a2baf7c1a25627c618686  MyOS-V0.5-Preview5-UEFI.img
+a36230da2435b3e9e332fa74bd2d0dcc39671420aaace96e1f1ee0458d290a6d  MyOS-V0.5-Preview5-UEFI.zip
+73cd9d17cddae3271028e72caddf2d7c22d2c577765635c45b0f151d10712746  MyOS-Preview5-Filesystem-Tests.zip
+dab21a19b174bd1b36efcde333435e14f97ba5293e2472b7b5d6fc184a6fd12e  MyOS-V0.5-Preview5-Mouse-Diagnostic.zip
+6cec9f7957bc193e26222934624206b4c1877b365ae5c19f2fc502c382f30c98  MyOS-Preview5-Desktop.mp4

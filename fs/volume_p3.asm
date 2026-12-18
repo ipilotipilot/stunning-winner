@@ -165,7 +165,7 @@ term_cmd_lsblk:
     mov esi,p3_unknown
     jmp term_puts
 p3_names dd p3_unknown,p3_fat,p3_ext,p3_ntfs,p4_ntfs_ro
-p4_ntfs_ro db 'user:/ TYPE=NTFS access=read-only (bounded root profile)',0
+p4_ntfs_ro db 'user:/ TYPE=NTFS access=read-only (bounded directory/runlist profile)',0
 p3_layout dd p3_raw,p3_mbr,p3_gpt_desc
 p3_sys_id db 'sys:/ TYPE=MyFS3',0
 p3_sys_blk db 'sys:/ system IDE disk, MyFS3',0

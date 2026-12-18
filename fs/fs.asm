@@ -1243,6 +1243,16 @@ fs_tree_destination:
 
 fs_move:
     fs_enter
+    call fs_entry
+    jc fs_return
+    cmp byte [rbx+1],0x54             ; protect the mirrored original path
+    je .trash
+    cmp byte [rbx+1],0x74
+    jne .ordinary
+.trash:
+    call tr_invalid
+    jmp fs_return
+.ordinary:
     call fs_tree_destination
     jc fs_return
     call fs_entry
@@ -1321,3 +1331,5 @@ fs_total          dd 0
 fs_tail           dd 0
 fs_write_crc      dd 0
 fs_old_head       dd 0
+
+%include "fs/trash_p5.asm"

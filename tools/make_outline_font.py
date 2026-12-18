@@ -42,11 +42,12 @@ def make(fontfile):
     tt = TTFont(fontfile)
     glyphs = tt.getGlyphSet()
     cmap = tt.getBestCmap()
-    sy = 10 / tt["head"].unitsPerEm
+    sy = 12 / tt["head"].unitsPerEm
     # Fit the Latin/Cyrillic baseline, x-height, caps and descender to the
     # design grid before quantization. Intermediate y values interpolate (not
-    # round independently), preserving curve order and counter topology.
-    baseline=9
+    # round independently), preserving curve order and counter topology. P5 enlarges the em from
+    # 10 to 12 pixels and removes the mandatory one-pixel tracking.
+    baseline=10
     cap=tt["glyf"][cmap[ord("H")]].yMax
     xheight=tt["glyf"][cmap[ord("x")]].yMax
     desc=tt["glyf"][cmap[ord("p")]].yMin
@@ -75,7 +76,7 @@ def make(fontfile):
         glyphs[cmap[ord(c)]].draw(pen)
         xs = [x for ring in pen.rings for x,y in ring]
         sx = min(sy, 7.5 / max(1, max(xs)-min(xs)))
-        advance = max(3, min(9, round(tt["hmtx"][cmap[ord(c)]][0]*sy)+1))
+        advance = max(3, min(9, round(tt["hmtx"][cmap[ord(c)]][0]*sy)))
         advances.append(advance)
         ox = min(8,advance)/2 - (min(xs)+max(xs))*sx/2
         rings = []

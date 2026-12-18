@@ -21,7 +21,7 @@ def inside(points, x, y):
     return odd
 
 
-def check_outline(rows, points, factor, fg, bg):
+def check_outline(rows, points, factor, fg, bg, *, require_edge=True):
     scaled = [(a*factor,b*factor) for a,b in points]
     edges = 0
     for j,row in enumerate(rows):
@@ -30,7 +30,8 @@ def check_outline(rows, points, factor, fg, bg):
             target = tuple((n*a+(4-n)*b+2)//4 for a,b in zip(COLORS[fg],COLORS[bg]))
             assert COLORS[col] == target, (i,j,n,col,COLORS[col],target)
             edges += 0 < n < 4
-    assert edges > 0
+    if require_edge:
+        assert edges > 0
     return edges
 
 
@@ -48,7 +49,7 @@ def native_check(vm, scale):
     glyph_edges=check_outline(rows,glyph(ord('M')),scale,1,8)
     # Small interior cut of the aqua terminal chevron at the bottom Dock.
     # Its backdrop is uniformly dark there; the baseline is farther right.
-    x=((3440//scale-640)//2+180+2*82)*scale
+    x=((3440//scale-640)//2+28+4*78)*scale
     y=(1440//scale-480+410)*scale
     area=cut(shadow,3440,x+6*scale,y+7*scale,13*scale,21*scale)
     path=[(7,10),(9,8),(19,17),(9,26),(7,24),(15,17)]
