@@ -1,0 +1,101 @@
+{
+  "image_sha256": "b2ef17a59c23897e0ce1429fa28ba4bc10dd69e0cca84483887df57ffec8a658",
+  "runs": [
+    {
+      "memory_mib": 4,
+      "boot_seconds": 0.216,
+      "e820_usable_bytes": 3668992,
+      "managed_bytes": 2719744,
+      "managed_in_use": 356352,
+      "free_bytes": 2363392,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 4096,
+      "kernel_and_runtime_bytes": 671744,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 8,
+      "boot_seconds": 0.183,
+      "e820_usable_bytes": 7863296,
+      "managed_bytes": 6914048,
+      "managed_in_use": 356352,
+      "free_bytes": 6557696,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 4096,
+      "kernel_and_runtime_bytes": 671744,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 16,
+      "boot_seconds": 0.204,
+      "e820_usable_bytes": 16251904,
+      "managed_bytes": 15302656,
+      "managed_in_use": 356352,
+      "free_bytes": 14946304,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 4096,
+      "kernel_and_runtime_bytes": 671744,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 32,
+      "boot_seconds": 0.205,
+      "e820_usable_bytes": 33029120,
+      "managed_bytes": 32079872,
+      "managed_in_use": 356352,
+      "free_bytes": 31723520,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 4096,
+      "kernel_and_runtime_bytes": 671744,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 64,
+      "boot_seconds": 0.203,
+      "e820_usable_bytes": 66583552,
+      "managed_bytes": 65634304,
+      "managed_in_use": 356352,
+      "free_bytes": 65277952,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 4096,
+      "kernel_and_runtime_bytes": 671744,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 256,
+      "boot_seconds": 0.238,
+      "e820_usable_bytes": 267910144,
+      "managed_bytes": 266948608,
+      "managed_in_use": 356352,
+      "free_bytes": 266592256,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 16384,
+      "kernel_and_runtime_bytes": 684032,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 1024,
+      "boot_seconds": 0.364,
+      "e820_usable_bytes": 1073216512,
+      "managed_bytes": 1072205824,
+      "managed_in_use": 356352,
+      "free_bytes": 1071849472,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 65536,
+      "kernel_and_runtime_bytes": 733184,
+      "high_physical_address": null
+    },
+    {
+      "memory_mib": 5120,
+      "boot_seconds": 1.013,
+      "e820_usable_bytes": 5368183808,
+      "managed_bytes": 5366845440,
+      "managed_in_use": 356352,
+      "free_bytes": 5366489088,
+      "kernel_reserved_bytes": 290816,
+      "bitmap_bytes": 393216,
+      "kernel_and_runtime_bytes": 1060864,
+      "high_physical_address": 4294971392
+    }
+  ]
+}

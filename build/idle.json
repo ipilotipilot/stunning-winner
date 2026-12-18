@@ -1,0 +1,14 @@
+{
+  "image_sha256": "b2ef17a59c23897e0ce1429fa28ba4bc10dd69e0cca84483887df57ffec8a658",
+  "memory_mib": 8,
+  "old_image_sha256": "6472f01b0786287d6abe823bfc6598aea7f8f530db428a5054f082f342bc9cc3",
+  "elapsed": 60.0,
+  "V0.3": {
+    "cpu_seconds": 0.73438,
+    "one_core_pct": 1.224
+  },
+  "V0.4": {
+    "cpu_seconds": 0.40625,
+    "one_core_pct": 0.677
+  }
+}

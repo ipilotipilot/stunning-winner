@@ -1,0 +1,190 @@
+"""Exercise the quick start, mode switching, clipboard and document conflicts."""
+from vm import ROOT, VM
+from myfs import inspect_image
+from test_display import compare, wait_for_idle, inventory
+
+
+def choose(vm, target):
+    """Select a checked configuration by its actual position in Settings."""
+    modes = [m for m in inventory(vm)["modes"] if m["valid"]]
+    vm.key("home")
+    for mode in modes:
+        if (mode["width"], mode["height"], mode["bits"]) == target:
+            return mode
+        vm.key("down")
+    raise AssertionError(("Mode missing from QEMU Standard VGA", target))
+
+
+def preview(vm, target):
+    mode = choose(vm, target)
+    vm.key("ret")
+    vm.expect("Display test")
+    w, h, depth = target
+    vm.expect(f"{w}x{h}  {depth} bpp")
+    vm.mouse = max(w, 640)//2, max(h, 480)//2
+    wait_for_idle(vm)
+    return mode
+
+
+def check_quick_start():
+    with VM(memory=8) as vm:
+        vm.ready()
+        vm.key("f3")
+        vm.expect("Terminal")
+        vm.command("mkdir work")
+        vm.command("cd work")
+        vm.command('echo "Привет, MyOS" > "Мой файл.txt"')
+        vm.command('echo "MyOS V0.4" >> "Мой файл.txt"')
+        vm.command('Get-Content "Мой файл.txt"')
+        vm.expect("Привет, MyOS\r\nMyOS V0.4")
+        vm.command('cat "Мой файл.txt" | grep MyOS | wc -l')
+        vm.expect("\r\n2\r\n")
+        vm.command("dir")
+        vm.expect("Мой файл.txt  29 B")
+        vm.command("fsck")
+        vm.expect("MyFS3: OK")
+        wait_for_idle(vm)
+        vm.shot("terminal-example")
+        vm.click(472, 11)
+        vm.expect("Settings")
+        preview(vm, (1024, 768, 24))
+        vm.click(254 + (1024-640)//2, 256 + (768-480)//2)
+        vm.expect("Display confirmed")
+        vm.key("f9")
+        vm.move(858, 393)
+        wait_for_idle(vm)
+        vm.shot("terminal-1024x768")
+        vm.key("f12")
+        vm.expect("Display restored")
+        vm.mouse = (320, 240)
+        vm.command('open "Мой файл.txt"')
+        vm.expect("ED opened")
+        vm.key("ctrl-l")
+        vm.key("ctrl-c")
+        vm.key("f3")
+        vm.command("pbpaste > clip.txt")
+        vm.command("printf draft | pbcopy")
+        vm.key("f2")
+        vm.key("ctrl-l")
+        vm.key("ctrl-v")
+        vm.key("f3")
+        vm.command('Set-Content "Мой файл.txt" newer')
+        vm.key("f2")
+        vm.key("ctrl-s")
+        vm.expect("File changed or removed")
+        vm.key("ctrl-a")
+        vm.type("/draft.txt")
+        vm.key("ret")
+        vm.expect("ED saved")
+        vm.key("f3")
+        vm.command("halt")
+        vm.expect("MyOS halted")
+        assert inspect_image(vm.disk.read_bytes()).entries == {
+            "/work": None,
+            "/work/Мой файл.txt": b"newer",
+            "/work/clip.txt": "Привет, MyOS\nMyOS V0.4\n".encode(),
+            "/draft.txt": b"draft",
+        }
+    print("PASS quick start, Settings, clipboard and protection from conflicting writes")
+
+
+def check_about(vm):
+    """Match architecture, memory and mode glyphs in the actual 2x window."""
+    wait_for_idle(vm)
+    vm.shot("about-scale-2")
+    font = (ROOT / "graphics/font.asm").read_text(encoding="utf-8")
+    glyphs = [bytes(map(int, row.split(";", 1)[0].split("db")[1].split(",")))
+              for row in font.splitlines() if row.strip().startswith("db ")]
+    frame = vm.frame(0, 1280 * 1024)
+    # About starts at (136, 50+16), with a 28-unit title bar in a 640x512 UI.
+    def check_line(x, y, text, color):
+        for cell, char in enumerate(text):
+            for row, pattern in enumerate(glyphs[ord(char)-32]):
+                offset = 2 * ((94 + y + row + 1) * 1280 + 136 + x + cell*8 + 1)
+                bits = frame[offset:offset+12:2]
+                visible = sum((value == color) << (5-bit) for bit, value in enumerate(bits))
+                assert visible == pattern, (text, cell, row, pattern, visible)
+    check_line(66, 30, "x86-64  /  Long Mode  /  MyFS3", 3)
+    for y, prefix in ((119, "RAM: "), (141, "Kernel: ")):
+        label = next(line for line in vm.output().splitlines() if line.startswith(prefix))
+        check_line(16, y, label, 1)
+    check_line(16, 241, "1280x1024  8 bpp", 3)
+
+
+def check_scale():
+    with VM(memory=16) as vm:
+        vm.ready()
+        vm.key("f5")
+        vm.expect("Settings")
+        mode = preview(vm, (1280, 1024, 8))
+        vm.key("ret")
+        vm.expect("Display confirmed")
+        wait_for_idle(vm)
+        vm.key("f9")
+        wait_for_idle(vm)
+        normal = vm.frame(0, 1280 * 54)
+        vm.key("f11")
+        vm.expect("UI scale changed")
+        wait_for_idle(vm)
+        scaled = vm.frame(0, 1280 * 54)
+        assert normal != scaled
+        # The logo and system menu occupy the same upper-left logical
+        # coordinates at both scales. Verify the four pixels per UI sample.
+        for y in range(26):
+            expected = normal[y*1280:y*1280 + 92]
+            for dy in (0, 1):
+                start = (y*2 + dy) * 1280
+                assert scaled[start:start+184:2] == expected
+                assert scaled[start+1:start+184:2] == expected
+        vm.shot("desktop-scale-2")
+        vm.click(2 * 39, 2 * 10)
+        vm.click(2 * 74, 2 * 38)
+        vm.expect("About MyOS")
+        check_about(vm)
+        vm.key("f9")
+        vm.key("f11")
+        vm.expect("UI scale changed")
+        wait_for_idle(vm)
+        assert vm.frame(0, 92) == normal[:92]
+        vm.move(1279, 1023)
+        wait_for_idle(vm)
+        compare(vm, mode, mode["framebuffer"])
+        vm.key("f12")
+        vm.expect("Display restored")
+    print("PASS 2x UI, About, mouse hit testing and bottom-right cursor clipping")
+
+
+def check_low_memory():
+    with VM(memory=4) as vm:
+        vm.ready()
+        vm.key("f11")
+        vm.expect("2x requires 1280x960")
+        vm.key("f5")
+        vm.expect("Settings")
+        choose(vm, (3840, 2160, 16))
+        vm.key("ret")
+        vm.expect("Display reverted")
+        vm.expect("640x480  8 bpp")
+        vm.mouse = (320, 240)
+        wait_for_idle(vm)
+        # Reuse RAM after allocation rollback and cancel by mouse.
+        preview(vm, (800, 600, 8))
+        vm.click(385 + (800-640)//2, 256 + (600-480)//2)
+        vm.expect("Display reverted")
+        vm.expect("640x480  8 bpp")
+        vm.mouse = (320, 240)
+        wait_for_idle(vm)
+        safe = choose(vm, (640, 480, 8))
+        wait_for_idle(vm)
+        compare(vm, safe, safe["framebuffer"])
+    print("PASS 4 MiB mode allocation rollback, retry and mouse cancellation")
+
+
+def run():
+    check_quick_start()
+    check_scale()
+    check_low_memory()
+
+
+if __name__ == "__main__":
+    run()

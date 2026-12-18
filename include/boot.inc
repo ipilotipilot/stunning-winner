@@ -1,0 +1,41 @@
+; BootInfo v4. Checked low-memory addresses, shared by stage two and kernel.
+%define BI 0x5000
+%define BI_DRIVE BI+8
+%define BI_MAP_COUNT BI+12
+%define BI_MAP BI+16
+%define BI_KERNEL BI+24
+%define BI_SIZE BI+32
+%define BI_CPUID BI+36
+%define BI_EXT BI+40
+%define BI_MODES BI+44
+%define BI_MODE_COUNT BI+48
+%define BI_DEFAULT BI+52
+%define BI_FB BI+56
+%define BI_VRAM BI+64
+%define BI_WIDTH BI+68
+%define BI_HEIGHT BI+70
+%define BI_PITCH BI+72
+%define BI_BPP BI+74
+%define BI_MASK BI+76
+%define BI_RESERVED BI+88
+%define BI_RESERVED_N BI+96
+%define BI_CPU_ECX BI+100
+%define RANGES 0x5080
+%define E820 0x5100
+%define VESA 0x5700
+%define INFO 0x5900
+%define MODES 0x5a00
+%define MODE_BYTES 32
+%define KERNEL_PHYS 0x100000
+%define ROOT_PT 0x50000
+%define KERNEL_LBA 2880
+%define MAX_KERNEL 0x40000
+%define LOAD_AREA 0x10000
+%define STAGE_ADDR 0x8000
+%define STAGE_SECTORS 24
+%define STACK_TOP 0x60000
+%define CODE64 0x18
+%define DATA64 0x10
+%ifndef TIMER_HZ
+%define TIMER_HZ 20
+%endif

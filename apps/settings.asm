@@ -1,0 +1,321 @@
+; В списке только режимы, прошедшие проверку драйвера.
+%define MODE_ROWS 9
+settings_open:
+    mov eax, [current_mode]
+    jmp settings_select
+
+settings_select:
+    test eax, eax
+    jns .limit
+    xor eax, eax
+.limit:
+    cmp eax, [mode_count]
+    jb .ok
+    mov eax, [mode_count]
+    dec eax
+.ok:
+    mov [mode_choice], eax
+    cmp eax, [mode_top]
+    jb .top
+    sub eax, MODE_ROWS-1
+    cmp eax, [mode_top]
+    jle .done
+.top:
+    mov [mode_top], eax
+.done:
+    ret
+
+; AX = индекс доступного режима -> строка в mode_text.
+mode_format:
+    pusha
+    mov ebp,[mode_table+rax*4]
+    mov edi, mode_text
+    movzx eax, word [rbp+2]
+    call decimal
+    mov al, 'x'
+    stosb
+    movzx eax, word [rbp+4]
+    call decimal
+    mov al, ' '
+    stosb
+    stosb
+    movzx eax, byte [rbp+8]
+    call decimal
+    mov esi, mode_unit
+    call append_string
+    popa
+    ret
+
+settings_draw:
+    RECT 0, 0, 480, 304, C_PAPER
+    TEXT 14, 11, mode_now, C_MUTED
+    mov eax, [current_mode]
+    call mode_format
+    TEXT 102, 11, mode_text, C_INK
+    BUTTON 340, 5, 126, mode_reset
+    RECT 12, 34, 388, 181, C_WHITE
+    xor ebp, ebp
+.rows:
+    mov eax, [mode_top]
+    add eax, ebp
+    cmp eax, [mode_count]
+    jae .actions
+    call mode_format
+    imul ebx, ebp, 20
+    add ebx, 34
+    cmp eax, [mode_choice]
+    jne .label
+    push rax
+    mov eax, 12
+    mov ecx, 388
+    mov edx, 20
+    mov edi, C_BLUE
+    call fill_rect
+    pop rax
+.label:
+    add ebx, 4
+    cmp eax, [current_mode]
+    jne .entry
+    mov eax, 280
+    mov esi, mode_active
+    mov edi, C_GREEN
+    call draw_text
+.entry:
+    mov eax, 22
+    mov edi, C_INK
+    mov esi, mode_text
+    call draw_text
+    inc ebp
+    cmp ebp, MODE_ROWS
+    jb .rows
+.actions:
+    BUTTON 408, 34, 58, mode_prev
+    BUTTON 408, 192, 58, mode_next
+    TEXT 14, 228, mode_hint, C_MUTED
+    BUTTON 362, 222, 104, mode_test
+    RECT 12, 254, 456, 1, C_LINE
+    TEXT 14, 271, lang_hint, C_MUTED
+    cmp dword [ui_scale],2
+    je .big
+    TEXT 207,271,scale_one,C_ACCENT
+    jmp .language
+.big:
+    TEXT 207,271,scale_two,C_ACCENT
+.language:
+    mov esi, lang_en
+    cmp byte [russian], 0
+    je .lang
+    mov esi, lang_ru
+.lang:
+    mov eax, 362
+    mov ebx, 266
+    mov ecx, 104
+    call draw_button
+    ret
+
+settings_click:
+    cmp ebx, 31
+    jae .list
+    cmp eax, 340
+    jae display_safe
+    ret
+.list:
+    cmp ebx, 34
+    jb .done
+    cmp ebx, 215
+    jae .bottom
+    cmp eax, 405
+    jb .select
+    cmp ebx, 56
+    jb settings_previous
+    cmp ebx, 192
+    jae settings_next
+    ret
+.select:
+    mov eax, ebx
+    sub eax, 34
+    xor edx, edx
+    mov ecx, 20
+    div ecx
+    add eax, [mode_top]
+    jmp settings_select
+.bottom:
+    cmp ebx,266
+    jb .test
+    cmp eax,207
+    jb .done
+    cmp eax,358
+    jb toggle_scale
+.test:
+    cmp eax, 362
+    jb .done
+    cmp ebx, 245
+    jb display_preview
+    cmp ebx, 266
+    jae toggle_language
+.done:
+    ret
+
+settings_key:
+    cmp al, 13
+    je display_preview
+    cmp ah, 0x49
+    je settings_previous
+    cmp ah, 0x51
+    je settings_next
+    mov ebx, [mode_choice]
+    cmp ah, 0x47
+    je .home
+    cmp ah, 0x4F
+    je .end
+    cmp ah, 0x48
+    je .up
+    cmp ah, 0x50
+    jne .done
+    inc ebx
+    jmp .select
+.up:
+    dec ebx
+    jmp .select
+.home:
+    xor ebx, ebx
+    jmp .select
+.end:
+    mov ebx, [mode_count]
+.select:
+    mov eax, ebx
+    jmp settings_select
+.done:
+    ret
+
+settings_previous:
+    mov eax, [mode_choice]
+    sub eax, MODE_ROWS
+    jmp settings_select
+settings_next:
+    mov eax, [mode_choice]
+    add eax, MODE_ROWS
+    jmp settings_select
+
+display_preview:
+    mov eax,[ui_scale]
+    mov [previous_scale],eax
+    mov eax, [current_mode]
+    mov [previous_mode], eax
+    mov eax, [mode_choice]
+    call video_set
+    jc display_undo
+    mov eax, [seconds]
+    add eax, 10
+    mov [mode_deadline], eax
+    mov byte [previewing], 1
+    mov byte [preview_time], 10
+    LOG msg_test
+    jmp log_mode
+display_undo:
+    mov eax,[previous_scale]
+    mov [ui_scale],eax
+    mov eax, [previous_mode]
+    call video_set
+    jc display_safe
+    LOG msg_undo
+    jmp display_finish
+display_safe:
+    mov eax, [safe_mode]
+    call video_set
+    jc video_failed
+    LOG msg_safe
+    jmp display_finish
+display_keep:
+    LOG msg_keep
+display_finish:
+    call frame_commit
+    mov byte [previewing], 0
+    mov byte [redraw], 1
+    call settings_open
+log_mode:
+    mov eax, [current_mode]
+    call mode_format
+    LOG mode_text
+    ret
+
+display_poll:
+    cmp byte [previewing], 0
+    je .done
+    mov eax, [mode_deadline]
+    sub eax, [seconds]
+    jle display_undo
+    cmp al, [preview_time]
+    je .done
+    mov [preview_time], al
+    mov byte [redraw], 1
+.done:
+    ret
+
+preview_key:
+    cmp al, 13
+    je display_keep
+    cmp al, 27
+    je display_undo
+    ret
+preview_click:
+    sub eax,[center_x]
+    sub ebx,[center_y]
+    sub ebx, 246
+    cmp ebx, 22
+    jae .done
+    sub eax, 200
+    cmp eax, 110
+    jb display_keep
+    sub eax, 130
+    cmp eax, 110
+    jb display_undo
+.done:
+    ret
+preview_draw:
+    mov eax,[center_x]
+    mov [origin_x],eax
+    mov eax,[center_y]
+    mov [origin_y],eax
+    RECT 176, 202, 288, 84, C_SHADOW
+    RECT 174, 200, 288, 84, C_WHITE
+    TEXT 193, 217, mode_question, C_INK
+    movzx eax, byte [preview_time]
+    mov edi, time_left
+    call u16_to_str
+    TEXT 422, 217, time_left, C_ACCENT
+    BUTTON 200, 246, 110, keep_label
+    BUTTON 330, 246, 110, undo_label
+    mov dword [origin_x],0
+    mov dword [origin_y],0
+    ret
+
+mode_top dd 0
+mode_choice dd 0
+previous_mode dd 0
+previous_scale dd 1
+previewing db 0
+preview_time db 0
+mode_deadline dd 0
+time_left times 4 db 0
+mode_text times 32 db 0
+mode_unit db ' bpp',0
+mode_now db 'Current',0
+mode_active db 'Active',0
+mode_reset db 'F12  Restore',0
+mode_hint db 'Select a mode and press Enter to test.',0
+mode_prev db 'PgUp',0
+mode_next db 'PgDn',0
+mode_test db 'Test mode',0
+lang_hint db 'F7  Keyboard layout',0
+scale_one db 'F11  1x / 2x',0
+scale_two db 'F11  2x / 1x',0
+lang_en db 'English',0
+lang_ru db 'Русский',0
+mode_question db 'Keep display mode?  Undo in',0
+keep_label db 'Enter  Keep',0
+undo_label db 'Esc  Undo',0
+msg_test db 'Display test',0
+msg_undo db 'Display reverted',0
+msg_keep db 'Display confirmed',0
+msg_safe db 'Display restored',0

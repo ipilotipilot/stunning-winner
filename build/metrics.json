@@ -1,0 +1,43 @@
+{
+  "boot_bytes": 512,
+  "loader_bytes": 12288,
+  "kernel_bytes": 58172,
+  "image_bytes": 2097152,
+  "image_sha256": "b2ef17a59c23897e0ce1429fa28ba4bc10dd69e0cca84483887df57ffec8a658",
+  "boot_8m_seconds": 0.176,
+  "qemu": "v11.1.0-12130-ge470268ff4",
+  "after_boot_seconds": 2.001,
+  "after_boot_cpu_seconds": 0.90625,
+  "after_boot_one_core_pct": 45.3,
+  "idle_seconds": 8.0,
+  "idle_cpu_seconds": 0.0,
+  "idle_one_core_pct": 0.0,
+  "stack_used_bytes": 496,
+  "stack_reserved_bytes": 32768,
+  "kernel_reserved_bytes": 290816,
+  "boot_4m_seconds": 0.226,
+  "boot_16m_seconds": 0.208,
+  "migration_v02_32m_seconds": 0.224,
+  "migration_v03_8m_seconds": 0.219,
+  "soak_idle_seconds": 60.001,
+  "soak_one_core_pct": 1.536,
+  "windows_memory_initial": {
+    "managed_pages": 664,
+    "free_pages": 577,
+    "heap_capacity": 0,
+    "heap_used": 0,
+    "page_tables": 17,
+    "dynamic_mappings": 4171
+  },
+  "window_cycles": 64,
+  "window_open_close_pairs": 320,
+  "window_test_seconds": 33.14,
+  "windows_memory_final": {
+    "managed_pages": 664,
+    "free_pages": 577,
+    "heap_capacity": 0,
+    "heap_used": 0,
+    "page_tables": 17,
+    "dynamic_mappings": 4171
+  }
+}
