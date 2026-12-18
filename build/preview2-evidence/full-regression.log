@@ -1,0 +1,55 @@
+commands PASS shell
+myos PASS desktop, applications, restart and halt
+commands PASS files
+display PASS 75 linear modes, full pixels, DAC/RGB, cursor, guard bytes, F12, Esc, timeout
+memory PASS early exception TEST_PM_FAULT
+memory PASS early exception TEST_LM_FAULT
+memory PASS UD
+memory PASS PF
+memory PASS RO
+memory PASS NX
+memory PASS CORRUPT
+myos PASS low RAM, write errors, metadata recovery and checksums
+commands PASS text, clipboard, UTF-8 and pipelines
+memory PASS HEAP
+memory PASS NX detection
+commands PASS system information and filesystem checks
+integration PASS quick start, Settings, clipboard and protection from conflicting writes
+integration PASS 2x UI, About, mouse hit testing and bottom-right cursor clipping
+commands PASS boundary cases, completion and history search
+integration PASS 4 MiB mode allocation rollback, retry and mouse cancellation
+storage PASS original V0.2 data, migration, target collision and guest remount
+commands PASS all 139 registered names
+storage PASS original V0.3 data, migration, target collision and guest remount
+storage PASS 256 entries, 16-bit IDs, no slots, reuse and Cyrillic paths
+myos PASS original V0.2 and V0.3 data, IDE migration and backup safety
+storage PASS full-volume file, no-space rollback and full CRC scan
+storage PASS large binary stream, unaligned append and recursive copy
+storage PASS 131073-byte save, bounded read, rejection of short buffer and replacement
+storage PASS 255-byte path, malformed UTF-8, growth rollback and invalidated stream
+storage PASS interrupted metadata commit and previous generation recovery
+storage PASS damaged data rejected by fs_check, fs_read and host checker
+storage PASS 1024 create/remove cycles, verified metadata generation and full space recovery
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+myos PASS scrolling, dynamic documents, name and capacity limits
+ram PASS {'memory_mib': 4, 'boot_seconds': 0.262, 'e820_usable_bytes': 3668992, 'managed_bytes': 2686976, 'managed_in_use': 376832, 'free_bytes': 2310144, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 724992, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 8, 'boot_seconds': 0.211, 'e820_usable_bytes': 7863296, 'managed_bytes': 6881280, 'managed_in_use': 376832, 'free_bytes': 6504448, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 724992, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 16, 'boot_seconds': 0.219, 'e820_usable_bytes': 16251904, 'managed_bytes': 15269888, 'managed_in_use': 376832, 'free_bytes': 14893056, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 724992, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 32, 'boot_seconds': 0.253, 'e820_usable_bytes': 33029120, 'managed_bytes': 32047104, 'managed_in_use': 376832, 'free_bytes': 31670272, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 724992, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 64, 'boot_seconds': 0.349, 'e820_usable_bytes': 66583552, 'managed_bytes': 65601536, 'managed_in_use': 376832, 'free_bytes': 65224704, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 724992, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 256, 'boot_seconds': 0.256, 'e820_usable_bytes': 267910144, 'managed_bytes': 266915840, 'managed_in_use': 376832, 'free_bytes': 266539008, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 16384, 'kernel_and_runtime_bytes': 737280, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 1024, 'boot_seconds': 0.386, 'e820_usable_bytes': 1073216512, 'managed_bytes': 1072173056, 'managed_in_use': 376832, 'free_bytes': 1071796224, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 65536, 'kernel_and_runtime_bytes': 786432, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 5120, 'boot_seconds': 1.069, 'e820_usable_bytes': 5368183808, 'managed_bytes': 5366812672, 'managed_in_use': 376832, 'free_bytes': 5366435840, 'kernel_reserved_bytes': 323584, 'bitmap_bytes': 393216, 'kernel_and_runtime_bytes': 1114112, 'high_physical_address': 4294971392}
+boot PASS Long Mode CS64 A20 E820 {'CR0': 2147549201, 'CR3': 327680, 'CR4': 32, 'EFER': 3328}
+boot PASS CPU rejection and corrupted kernel
+commands PASS per-name help and invalid arity
+commands PASS stream limits, binary data and failed redirections
+myos PASS 320 application open/close pairs
+PASS all release checks for 47115e5eea5773fee99af1a07d3d2c3a229714cc3c367d61aff9f8d24e47be8d

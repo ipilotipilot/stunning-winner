@@ -1,0 +1,27 @@
+{
+  "image_sha256": "47115e5eea5773fee99af1a07d3d2c3a229714cc3c367d61aff9f8d24e47be8d",
+  "modes": 75,
+  "qemu": {
+    "micro": 13,
+    "minor": 0,
+    "major": 10
+  },
+  "scales": {
+    "3440x1440:100%": 27,
+    "3440x1440:125%": 20,
+    "3440x1440:150%": 38,
+    "3440x1440:175%": 69,
+    "3440x1440:200%": 75,
+    "3840x2160:100%": 27,
+    "3840x2160:125%": 20,
+    "3840x2160:150%": 38,
+    "3840x2160:175%": 69,
+    "3840x2160:200%": 75
+  },
+  "resize": {
+    "from_height": 332,
+    "to_height": 257,
+    "reversed": true
+  },
+  "activity_monitor": "snapshot and timer refresh verified"
+}

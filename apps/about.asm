@@ -1,4 +1,10 @@
 about_draw:
+%if STAGE >= 5
+    cmp byte [installer_open],0
+    jne installer_draw
+%endif
+    cmp byte [monitor_open],0
+    jne monitor_draw
     RECT 0,0,480,304,C_WHITE
     RECT 0,0,480,55,C_PAPER
     mov ebp,APP_ABOUT
@@ -55,6 +61,10 @@ about_draw:
     TEXT 16,241,mode_text,C_ACCENT
     TEXT 244,241,sys_date,C_MUTED
     TEXT 16,270,sys_uptime,C_INK
+%if STAGE >= 5
+    BUTTON 180,264,104,inst_button
+%endif
+    BUTTON 294,264,172,monitor_title
     ret
 about_arch db 'x86-64  /  Long Mode  /  MyFS3',0
 about_free db 'Free: '
@@ -66,3 +76,8 @@ about_vm_val times 28 db 0
 about_heap db 'Kernel heap in use: '
 about_heap_val times 28 db 0
 about_kib db ' KiB',0
+
+%include "apps/activity.asm"
+%if STAGE >= 5
+%include "apps/installer.asm"
+%endif

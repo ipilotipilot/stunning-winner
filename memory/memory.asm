@@ -151,6 +151,12 @@ memory_init:
 
 ; SysV integer registers. Return physical address or zero.
 pmm_alloc:
+    pushfq
+    cli
+    call pmm_alloc_locked
+    popfq
+    ret
+pmm_alloc_locked:
     mov edi,[pmm_cursor]
     mov esi,[pmm_limit]
     call pmm_find
@@ -191,6 +197,12 @@ pmm_find:
     ret
 
 pmm_release:
+    pushfq
+    cli
+    call pmm_release_locked
+    popfq
+    ret
+pmm_release_locked:
     xor eax,eax
     test edi,4095
     jnz .end
@@ -221,6 +233,12 @@ pmm_release:
 ; VMM: RDI canonical VA, RSI PA, RDX flags. Only supervisor mappings.
 ; Caller must own physical data pages. Lower four MiB are fixed direct map.
 vmm_map:
+    pushfq
+    cli
+    call vmm_map_locked
+    popfq
+    ret
+vmm_map_locked:
     test esi,4095
     jnz vm_fail
     mov rax,rsi
@@ -248,6 +266,12 @@ vm_fail:
 
 ; Return unmapped physical address. Empty intermediate tables are cached.
 vmm_unmap:
+    pushfq
+    cli
+    call vmm_unmap_locked
+    popfq
+    ret
+vmm_unmap_locked:
     xor r11d,r11d
     call vmm_walk
     test rax,rax
@@ -412,6 +436,12 @@ heap_check:
 kmalloc:
     mov esi,16
 kmemalign:
+    pushfq
+    cli
+    call kmemalign_locked
+    popfq
+    ret
+kmemalign_locked:
     xor eax,eax
     test rdi,rdi
     jz .bad
@@ -499,6 +529,12 @@ kmemalign:
     ret
 
 kfree:
+    pushfq
+    cli
+    call kfree_locked
+    popfq
+    ret
+kfree_locked:
     push rbx
     push r12
     xor r12d,r12d

@@ -92,18 +92,17 @@ def check_about(vm):
     """Match architecture, memory and mode glyphs in the actual 2x window."""
     wait_for_idle(vm)
     vm.shot("about-scale-2")
-    font = (ROOT / "graphics/font.asm").read_text(encoding="utf-8")
-    glyphs = [bytes(map(int, row.split(";", 1)[0].split("db")[1].split(",")))
-              for row in font.splitlines() if row.strip().startswith("db ")]
+    from test_display_v05 import glyph, check_outline
     frame = vm.frame(0, 1280 * 1024)
     # About starts at (136, 50+16), with a 28-unit title bar in a 640x512 UI.
     def check_line(x, y, text, color):
         for cell, char in enumerate(text):
-            for row, pattern in enumerate(glyphs[ord(char)-32]):
-                offset = 2 * ((94 + y + row + 1) * 1280 + 136 + x + cell*8 + 1)
-                bits = frame[offset:offset+12:2]
-                visible = sum((value == color) << (5-bit) for bit, value in enumerate(bits))
-                assert visible == pattern, (text, cell, row, pattern, visible)
+            if char == " ":
+                continue
+            left = 2 * (136+x+cell*8)
+            top = 2 * (94+y)
+            rows = [frame[row*1280+left:row*1280+left+16] for row in range(top,top+24)]
+            check_outline(rows,glyph(ord(char)),2,color,8 if y==30 else 0)
     check_line(66, 30, "x86-64  /  Long Mode  /  MyFS3", 3)
     for y, prefix in ((119, "RAM: "), (141, "Kernel: ")):
         label = next(line for line in vm.output().splitlines() if line.startswith(prefix))
@@ -123,8 +122,9 @@ def check_scale():
         vm.key("f9")
         wait_for_idle(vm)
         normal = vm.frame(0, 1280 * 54)
-        vm.key("f11")
-        vm.expect("UI scale changed")
+        for _ in range(4):
+            vm.key("f11")
+            vm.expect("UI scale changed")
         wait_for_idle(vm)
         scaled = vm.frame(0, 1280 * 54)
         assert normal != scaled
@@ -162,7 +162,7 @@ def check_low_memory():
     with VM(memory=4) as vm:
         vm.ready()
         vm.key("f11")
-        vm.expect("2x requires 1280x960")
+        vm.expect("125% requires 800x600")
         vm.key("f5")
         vm.expect("Settings")
         choose(vm, (3840, 2160, 16))

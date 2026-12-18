@@ -34,7 +34,7 @@ def registry():
     legacy = set(re.findall(pattern, original, re.M))
     assert len(legacy) == 122 and len({h for h, _, _ in legacy}) == 75
     assert legacy <= set(re.findall(pattern, source, re.M))
-    assert len(commands) == 134 and len(limits) == 85
+    assert len(commands) == 144 and len(limits) == 95
     return commands
 
 
@@ -280,6 +280,15 @@ def check_commands(vm):
         vm.key("f3")
         vm.expect("Terminal")
         run('cat "длинное имя.txt"', "Привет мир")
+    for operation in ("thread-pause","thread-resume","thread-reap"):
+        run(operation+" 1", "Invalid TID or thread state.")
+    run("kill 1", "Not a valid process")
+    run("wait 1", "Not a valid process")
+    run("ipc-demo", "IPC round trip verified:")
+    run("lsblk", "sys:/ system IDE disk, MyFS3")
+    run("blkid", "sys:/ TYPE=MyFS3")
+    run("process-demo", "Started bundled native ELF64")
+    run("ps", "PID STATE PIT-TICKS")
     run("thread-demo", "Started two CPU jobs")
     run("threads", "TID STATE PIT-TICKS")
     run("halt", "MyOS halted")

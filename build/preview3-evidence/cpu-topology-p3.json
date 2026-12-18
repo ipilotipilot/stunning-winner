@@ -1,0 +1,41 @@
+{
+  "image_sha256": "b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53",
+  "scope": "BIOS boot with presented QEMU topology, not SMP",
+  "runs": [
+    {
+      "configured_vcpus": 1,
+      "qmp_vcpus": 1,
+      "desktop_boot": true,
+      "process_demo_opened": true,
+      "smp_scheduling_test": false
+    },
+    {
+      "configured_vcpus": 2,
+      "qmp_vcpus": 2,
+      "desktop_boot": true,
+      "process_demo_opened": true,
+      "smp_scheduling_test": false
+    },
+    {
+      "configured_vcpus": 4,
+      "qmp_vcpus": 4,
+      "desktop_boot": true,
+      "process_demo_opened": true,
+      "smp_scheduling_test": false
+    },
+    {
+      "configured_vcpus": 8,
+      "qmp_vcpus": 8,
+      "desktop_boot": true,
+      "process_demo_opened": true,
+      "smp_scheduling_test": false
+    },
+    {
+      "configured_vcpus": 16,
+      "qmp_vcpus": 16,
+      "desktop_boot": true,
+      "process_demo_opened": true,
+      "smp_scheduling_test": false
+    }
+  ]
+}

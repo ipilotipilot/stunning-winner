@@ -1,5 +1,8 @@
 ; Панель, пейзаж и Dock. Отрисовка идёт от дальних слоёв к ближним.
 render:
+%if STAGE >= 5
+    call installer_boot_once
+%endif
     call desktop
     xor ebp, ebp
 .windows:
@@ -81,6 +84,19 @@ desktop:
     je .clock
     shl ebx, 2
     mov esi, [titles+ebx]
+%if STAGE >= 5
+    cmp ebx,APP_ABOUT*4
+    jne .active_title
+    cmp byte [installer_open],0
+    jne .install_title
+    cmp byte [monitor_open],0
+    je .active_title
+    mov esi,monitor_title
+    jmp .active_title
+.install_title:
+    mov esi,inst_title
+.active_title:
+%endif
     mov eax, 98
     mov ebx, 7
     call draw_ui_text
@@ -109,9 +125,16 @@ desktop:
     mov [origin_x],eax
     mov eax,[extra_y]
     mov [origin_y],eax
-    RECT 154, 407, 332, 66, C_SHADOW
-    RECT 152, 404, 336, 66, C_PAPER
-    RECT 149, 407, 342, 60, C_PAPER
+    mov eax,153
+    mov ebx,407
+    mov ecx,336
+    mov edx,66
+    mov edi,C_SHADOW
+    call rounded_rect
+    sub eax,2
+    sub ebx,3
+    mov edi,C_PAPER
+    call rounded_rect
     xor ebp, ebp
 .icons:
     imul eax, ebp, 82
@@ -124,7 +147,12 @@ desktop:
     mov eax, ebp
     cmp al, [active]
     jne .normal
-    RECT -18, -4, 72, 62, C_BLUE
+    mov eax,-18
+    mov ebx,-4
+    mov ecx,72
+    mov edx,62
+    mov edi,C_BLUE
+    call rounded_rect
 .normal:
     call draw_icon
     mov ebx, ebp
@@ -228,13 +256,17 @@ draw_icon:
     mov edi,C_AQUA
     call vector_path
     mov esi,v_baseline
-    mov edi,C_WHITE
-    jmp vector_path
+    jmp .icon_highlight
 .about:
     mov esi,v_infodot
-    mov edi,C_WHITE
-    call vector_path
+    call .icon_highlight
     mov esi,v_info
+.icon_highlight:
+    mov edi,C_WHITE
+    cmp byte [dark_mode],0
+    je .paint_highlight
+    mov edi,C_INK
+.paint_highlight:
     jmp vector_path
 
 draw_menu:
@@ -242,8 +274,16 @@ draw_menu:
     mov [origin_x], eax
     mov eax, [menu_y]
     mov [origin_y], eax
-    RECT 3, 3, 178, 112, C_SHADOW
-    RECT 0, 0, 178, 112, C_WHITE
+    mov eax,3
+    mov ebx,3
+    mov ecx,178
+    mov edx,112
+    mov edi,C_SHADOW
+    call rounded_rect
+    xor eax,eax
+    xor ebx,ebx
+    mov edi,C_WHITE
+    call rounded_rect
     UI_TEXT 12, 8, title_about, C_INK
     UI_TEXT 12, 36, title_settings, C_INK
     UI_TEXT 146, 8, shortcut_about, C_MUTED

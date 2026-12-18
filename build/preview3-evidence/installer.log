@@ -1,0 +1,1 @@
+PASS guest BIOS setup, explicit authorization, cancel, entire disk verified; cold boot + fsck, resource panel. Dirty last sector, absent/wrong disk and corrupt payload refused. Injected sector-1200 write failure kept sector 0 blank. No replacement of existing host file/symlink. Installed SHA256=b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53

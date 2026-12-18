@@ -52,7 +52,22 @@ term_cmd_lscpu:
     call term_num
     call term_newline
 .end:
-    ret
+    cmp byte [p3_acpi_valid],0
+    je .missing
+    mov esi,.madt
+    call term_append
+    mov ecx,[p3_acpi_cpus]
+    call term_num
+    mov esi,.io
+    call term_append
+    mov ecx,[p3_acpi_ioapics]
+    call term_num
+    jmp term_newline
+.missing: mov esi,.unknown
+    jmp term_puts
+.madt db 'ACPI MADT enabled CPU entries: ',0
+.io db ' / executing: 1 / I/O APICs: ',0
+.unknown db 'ACPI MADT unavailable; executing: 1 (BSP).',0
 
 term_cmd_free:
     cmp dword [term_argc], 0

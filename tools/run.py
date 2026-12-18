@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from build import BUILD, DATA_OFFSET, KERNEL_OFFSET, DISK_SIZE, IMAGE, build
 from myfs import migrate, publish_new
+from userdisk import arguments as user_args, create as create_user_disk
 
 
 def find_qemu():
@@ -68,10 +69,15 @@ def machine(disk, memory=8, cpu="qemu64"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Start MyOS in QEMU using the persistent IDE image")
     parser.add_argument("--memory", type=int, default=8, metavar="MiB", help="guest RAM in MiB (default 8)")
+    parser.add_argument("--user-disk", type=Path, default=BUILD / "user-fat32.img",
+                        help="read-only secondary FAT32 disk; create demo only if missing")
     options = parser.parse_args()
     if not 4 <= options.memory <= 8192:
         parser.error("Choose between 4 and 8192 MiB of guest RAM")
     drive = BUILD / "disk.img"
     prepare_disk(drive)
-    subprocess.run(machine(drive, options.memory) + ["-display", "sdl,gl=off", "-serial", "file:serial.log"],
+    user = options.user_disk.resolve()
+    if not user.exists():
+        create_user_disk(user)
+    subprocess.run(machine(drive, options.memory) + user_args(user) + ["-display", "sdl,gl=off", "-serial", "file:serial.log"],
                    cwd=BUILD, check=True)

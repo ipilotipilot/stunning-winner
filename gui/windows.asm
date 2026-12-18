@@ -1,23 +1,23 @@
 ; Recalculate client areas, positions and input transforms at mode or scale changes.
 layout:
-    mov eax,[screen_w]
-    cmp eax,1280
-    jb .normal
-    cmp dword [screen_h],960
-    jae .size
-.normal:
-    mov dword [ui_scale],1
+    ; Logical size must always be at least 640x480, including 320x200
+    ; pan mode. Clamp scale only when the chosen integer ratio won't fit.
+.validate_scale:
+    call scale_fits
+    jnc .size
+    dec dword [ui_scale]
+    jmp .validate_scale
 .size:
-    mov ecx,[ui_scale]
-    dec ecx
     mov eax,[pointer_x]
-    shr eax,cl
+    call logical_pointer
     mov [mouse_x],eax
     mov eax,[pointer_y]
-    shr eax,cl
+    call logical_pointer
     mov [mouse_y],eax
     mov eax,[canvas_w]
-    shr eax,cl
+    shl eax,2
+    xor edx,edx
+    div dword [ui_scale]
     mov [desk_w],eax
     mov ebx,eax
     sub ebx,640
@@ -25,7 +25,9 @@ layout:
     shr ebx,1
     mov [center_x],ebx
     mov eax,[canvas_h]
-    shr eax,cl
+    shl eax,2
+    xor edx,edx
+    div dword [ui_scale]
     mov [desk_h],eax
     sub eax,480
     mov [extra_y],eax
@@ -72,16 +74,64 @@ layout:
     mov byte [redraw],1
     ret
 
+; Input must use the exact inverse of a rounded-down raster boundary.
+; EAX real pixel -> logical coordinate (puts edge pixels in the right cell).
+logical_pointer:
+    push rdx
+    lea eax,[rax*4+3]
+    xor edx,edx
+    div dword [ui_scale]
+    pop rdx
+    ret
+
+scale_fits:
+    cmp dword [ui_scale],4
+    je .yes
+    imul eax,[ui_scale],640
+    mov ecx,[screen_w]
+    shl ecx,2
+    cmp ecx,eax
+    jb .no
+    imul eax,[ui_scale],480
+    mov ecx,[screen_h]
+    shl ecx,2
+    cmp ecx,eax
+    jb .no
+.yes:
+    clc
+    ret
+.no:
+    stc
+    ret
+
 toggle_scale:
-    cmp dword [screen_w],1280
-    jb .unavailable
-    cmp dword [screen_h],960
-    jb .unavailable
-    xor dword [ui_scale],3
+    mov ebx,[ui_scale]
+    inc dword [ui_scale]
+    cmp dword [ui_scale],8
+    ja .normal_scale
+    call scale_fits
+    jnc .changed
+.normal_scale:
+    mov dword [ui_scale],4
+    cmp ebx,4
+    je .unavailable
+.changed:
     LOG msg_scale
     jmp layout
 .unavailable:
     LOG msg_scale_min
+    ret
+
+toggle_theme:
+    xor byte [dark_mode],1
+    call video_palette
+    mov byte [redraw],1
+    cmp byte [dark_mode],0
+    jne .dark
+    LOG msg_light
+    ret
+.dark:
+    LOG msg_dark
     ret
 
 client_w dd 480
@@ -93,7 +143,9 @@ center_y dd 0
 initial_x dd 30,80,130,136,80
 initial_y dd 35,48,61,50,46
 msg_scale db 'UI scale changed',0
-msg_scale_min db '2x requires 1280x960',0
+msg_scale_min db '125% requires 800x600',0
+msg_light db 'Appearance: Light',0
+msg_dark db 'Appearance: Dark',0
 
 ; order: от нижнего окна к верхнему. По одному экземпляру каждого приложения.
 visible times APP_COUNT db 0
@@ -103,13 +155,14 @@ active db NONE
 dragging db NONE
 grab_x dd 0
 grab_y dd 0
+is_resizing db 0
 win_x dd 30,80,130,136,80
 win_y dd 35,48,61,50,46
 win_w times APP_COUNT dd 480
 win_h times APP_COUNT dd 332
 draw_handlers dd files_draw, editor_draw, term_draw, about_draw, settings_draw
-click_handlers dd files_click, editor_click, term_click, no_action, settings_click
-key_handlers dd files_key, editor_key, term_key, no_action, settings_key
+click_handlers dd files_click, editor_click, term_click, about_click, settings_click
+key_handlers dd files_key, editor_key, term_key, about_key, settings_key
 no_action:
     ret
 
@@ -188,11 +241,11 @@ draw_window:
     mov eax, 2
     mov ebx, 3
     mov edi, C_SHADOW
-    call fill_rect
+    call rounded_rect
     mov eax, -1
     mov ebx, -1
     mov edi, C_LINE
-    call fill_rect
+    call rounded_rect
     sub ecx, 2
     xor eax, eax
     xor ebx, ebx
@@ -204,8 +257,24 @@ draw_window:
     jne .header
     mov edi, C_WHITE
 .header:
+    call rounded_rect
+    mov ebx,19
+    mov edx,8
     call fill_rect
     mov esi, [titles+ebp]
+%if STAGE >= 5
+    cmp ebp,APP_ABOUT*4
+    jne .window_title
+    cmp byte [installer_open],0
+    jne .installer_title
+    cmp byte [monitor_open],0
+    je .window_title
+    mov esi,monitor_title
+    jmp .window_title
+.installer_title:
+    mov esi,inst_title
+.window_title:
+%endif
     mov eax, 52
     mov ebx, 8
     mov edi, C_INK
@@ -232,7 +301,19 @@ draw_window:
     sub eax,28
     mov [client_h],eax
     mov r11d,[draw_handlers+rbp]
+    push rbp
     call r11
+    pop rbp
+    cmp ebp,APP_ABOUT*4
+    jae .done
+    mov eax,[client_w]
+    sub eax,12
+    mov ebx,[client_h]
+    sub ebx,12
+    mov esi,v_resize
+    mov edi,C_LINE
+    call vector_path
+.done:
     mov dword [origin_x], 0
     mov dword [origin_y], 0
     ret
@@ -427,6 +508,26 @@ handle_click:
 .left:
     cmp ebx, 28
     jb .titlebar
+    cmp esi,APP_ABOUT*4
+    jae .client
+    mov ecx,[win_h+rsi]
+    sub ecx,13
+    cmp ebx,ecx
+    jb .client
+    mov ecx,[win_w+rsi]
+    sub ecx,13
+    cmp eax,ecx
+    jb .client
+    sub eax,[win_w+rsi]
+    sub ebx,[win_h+rsi]
+    mov [grab_x],eax
+    mov [grab_y],ebx
+    mov eax,esi
+    mov [dragging],al
+    mov byte [is_resizing],1
+    LOG msg_resize
+    ret
+.client:
     sub ebx, 28
     mov r11d,[click_handlers+rsi]
     jmp r11
@@ -444,6 +545,7 @@ handle_click:
     cmp eax, 44
     jb minimize
 .drag:
+    mov byte [is_resizing],0
     mov [grab_x], eax
     mov [grab_y], ebx
     mov eax, esi
@@ -453,6 +555,8 @@ handle_click:
 
 drag_window:
     movzx esi, byte [dragging]
+    cmp byte [is_resizing],0
+    jne resize_window
     mov eax, [mouse_x]
     sub eax, [grab_x]
     dec eax
@@ -474,4 +578,39 @@ drag_window:
     mov byte [redraw], 1
     ret
 
+; Keep column layouts viable at 480 units; vertical dimensions can
+; shrink. Limit sizes to the work area or 1024x800, whichever is smaller.
+resize_window:
+    mov eax,[mouse_x]
+    sub eax,[win_x+rsi]
+    sub eax,[grab_x]
+    mov ecx,[desk_w]
+    sub ecx,[win_x+rsi]
+    sub ecx,5
+    mov edx,1024
+    cmp ecx,edx
+    cmova ecx,edx
+    call clamp
+    mov ecx,480
+    cmp eax,ecx
+    cmovb eax,ecx
+    mov [win_w+rsi],eax
+    mov eax,[mouse_y]
+    sub eax,[win_y+rsi]
+    sub eax,[grab_y]
+    mov ecx,[desk_h]
+    sub ecx,[win_y+rsi]
+    sub ecx,76
+    mov edx,800
+    cmp ecx,edx
+    cmova ecx,edx
+    call clamp
+    mov ecx,240
+    cmp eax,ecx
+    cmovb eax,ecx
+    mov [win_h+rsi],eax
+    mov byte [redraw],1
+    ret
+
+msg_resize db 'Window resize',0
 msg_drag db 'Window drag',0

@@ -3,7 +3,9 @@ pan_x dd 0
 pan_y dd 0
 old_x dd 0
 old_y dd 0
-cursor_under times 192 db 0
+cursor_w dd 13
+cursor_h dd 18
+cursor_under times 936 db 0       ; 26 * 36 at 200%
 
 present:
     mov eax,[pointer_x]
@@ -44,58 +46,75 @@ move_cursor:
 cursor_flush:
     mov eax,[old_x]
     mov ebx,[old_y]
-    mov ecx,12
-    mov edx,16
+    mov ecx,[cursor_w]
+    mov edx,[cursor_h]
     jmp flush_rect
 
 cursor_show:
     mov eax,[pointer_x]
     mov [old_x],eax
-    mov eax,[pointer_y]
-    mov [old_y],eax
-    mov esi,cursor_shape
-    jmp cursor_blit
-cursor_hide:
+    mov ebx,[pointer_y]
+    mov [old_y],ebx
+    mov edi,[ui_scale]
+    imul ecx,edi,13
+    imul edx,edi,18
+    add ecx,3
+    add edx,3
+    shr ecx,2
+    shr edx,2
+    mov [cursor_w],ecx
+    mov [cursor_h],edx
     xor esi,esi
-cursor_blit:
+    call cursor_transfer
+    mov eax,[old_x]
     mov ebx,[old_y]
-    mov edi,cursor_under
-    mov ebp,16
-.row:
-    cmp ebx,[canvas_h]
-    jae .done
-    mov edx,[old_x]
-    mov eax,ebx
+    mov esi,cursor_outer
+    mov edi,C_WHITE
+    call vector_cursor_path
+    mov esi,cursor_inner
+    mov edi,C_INK
+    jmp vector_cursor_path
+cursor_hide:
+    mov esi,1
+; Copy exact rectangle, trimmed to the canvas. FRAME is left cursor-free
+; after every flush, including panned low-resolution VGA scanouts.
+cursor_transfer:
+    mov r9d,[canvas_w]
+    sub r9d,[old_x]
+    cmp r9d,[cursor_w]
+    cmova r9d,[cursor_w]
+    mov r10d,[canvas_h]
+    sub r10d,[old_y]
+    cmp r10d,[cursor_h]
+    cmova r10d,[cursor_h]
+    mov eax,[old_y]
     imul eax,[canvas_w]
+    add eax,[old_x]
     add eax,FRAME
-    mov ecx,12
-.pixel:
-    cmp edx,[canvas_w]
-    jae .advance
+    mov edx,cursor_under
+    mov r8d,[canvas_w]
     test esi,esi
-    jz .restore
-    mov r8b,[rax+rdx]
-    mov [rdi],r8b
-    cmp byte [rsi],'.'
-    je .advance
-    cmp byte [rsi],'X'
-    sete [rax+rdx]
-    jmp .advance
+    jnz .restore
+    mov esi,eax
+    mov edi,edx
+    mov eax,r8d
+    mov r8d,r9d
+    jmp .row
 .restore:
-    mov r8b,[rdi]
-    mov [rax+rdx],r8b
-.advance:
-    test esi,esi
-    jz .skip
-    inc esi
-.skip:
-    inc edi
-    inc edx
-    loop .pixel
-    inc ebx
-    dec ebp
+    mov edi,eax
+    mov esi,edx
+    mov eax,r9d
+.row:
+    push rsi
+    push rdi
+    mov ecx,r9d
+    rep movsb
+    pop rdi
+    pop rsi
+    add esi,eax
+    add edi,r8d
+    dec r10d
     jnz .row
-.done:
     ret
 
 ; EAX,EBX position, ECX,EDX extent. VRAM is mapped separately at LFB.

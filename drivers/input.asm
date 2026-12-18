@@ -426,10 +426,11 @@ poll_mouse:
     dec ecx
     call clamp
     mov [pointer_x], eax
-    cmp dword [ui_scale], 2
-    jne .store_x
-    shr eax, 1
-.store_x:
+    call logical_pointer
+    mov ecx,[desk_w]
+    dec ecx
+    cmp eax,ecx
+    cmova eax,ecx
     mov [mouse_x], eax
 .next_axis:
     shr esi, 8
@@ -446,10 +447,11 @@ poll_mouse:
     dec ecx
     call clamp
     mov [pointer_y], eax
-    cmp dword [ui_scale], 2
-    jne .store_y
-    shr eax, 1
-.store_y:
+    call logical_pointer
+    mov ecx,[desk_h]
+    dec ecx
+    cmp eax,ecx
+    cmova eax,ecx
     mov [mouse_y], eax
 .buttons:
     and dl, 3

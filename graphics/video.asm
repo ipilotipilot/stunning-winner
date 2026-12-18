@@ -355,23 +355,45 @@ video_set:
     add eax,7
     shr eax,3
     mov [pixel_bytes],eax
-    cmp eax,1
-    jne .rgb
+    call video_palette
+    call layout
+    clc
+    ret
+.bad:
+    stc
+    ret
+
+; Palette pair selected without changing the current video mode or pointer.
+video_palette:
+    pusha
+    mov eax,[current_mode]
+    mov ebp,[mode_table+rax*4]
     mov esi,palette
+    mov r8d,palette_end
+    mov edx,coverage_mix
+    cmp byte [dark_mode],0
+    je .selected
+    mov esi,dark_palette
+    mov r8d,dark_palette_end
+    mov edx,dark_coverage
+.selected:
+    mov [active_coverage],edx
+    cmp dword [pixel_bytes],1
+    jne .rgb
     mov dx,0x3c8
     xor eax,eax
     out dx,al
     inc edx
-    mov ecx,palette_end-palette
+    mov ecx,r8d
+    sub ecx,esi
 .dac:
     lodsb
     shr al,2
     out dx,al
     loop .dac
-    jmp .layout
+    jmp .done
 .rgb:
     mov edi,native_colors
-    mov esi,palette
 .color:
     xor ebx,ebx
     xor edx,edx
@@ -390,35 +412,14 @@ video_set:
     jb .channel
     mov eax,ebx
     stosd
-    cmp esi,palette_end
+    cmp esi,r8d
     jb .color
-.layout:
-    call layout
-    clc
-    ret
-.bad:
-    stc
+.done:
+    popa
     ret
 
 %include "graphics/present.asm"
-
-cursor_shape:
-    db 'X...........'
-    db 'XX..........'
-    db 'XoX.........'
-    db 'XooX........'
-    db 'XoooX.......'
-    db 'XooooX......'
-    db 'XoooooX.....'
-    db 'XooooooX....'
-    db 'XoooooooX...'
-    db 'XooooooooX..'
-    db 'XoooooXXXXX.'
-    db 'XooXooX.....'
-    db 'XoX.XooX....'
-    db 'XX..XooX....'
-    db 'X....XooX...'
-    db '.....XXXX...'
+%include "graphics/dark_palette.asm"
 
 palette:
     db 255,255,255, 24,36,55, 79,94,117, 35,88,189
@@ -548,7 +549,8 @@ canvas_w dd 640
 canvas_h dd 480
 pitch dd 640
 pixel_bytes dd 1
-ui_scale dd 1
+ui_scale dd 4             ; quarter units: four is 100%
+dark_mode db 0
 desk_w dd 640
 desk_h dd 480
 frame_capacity dd 0

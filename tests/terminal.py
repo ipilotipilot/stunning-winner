@@ -1,4 +1,6 @@
-"""Functional Terminal checks using only QEMU's virtual keyboard and COM1."""
+"""Functional Terminal checks using only QEMU virtual keyboard, video memory and COM1."""
+
+from time import monotonic, sleep
 
 
 def check_terminal(vm):
@@ -37,11 +39,22 @@ def check_terminal(vm):
     def viewport():
         return vm.frame(120 * 640, 250 * 640)
 
+    from test_display import wait_for_idle
+    wait_for_idle(vm)
     before = viewport()
+
+    def await_viewport(want_original):
+        deadline = monotonic() + 8
+        while monotonic() < deadline:
+            if (viewport() == before) == want_original:
+                return
+            sleep(0.02)
+        raise AssertionError("Terminal did not repaint the expected scroll position")
+
     vm.key("pgup")
-    assert viewport() != before
+    await_viewport(False)
     vm.key("pgdn")
-    assert viewport() == before
+    await_viewport(True)
 
     vm.command("mkdir tmp")
     vm.command("cd tmp")

@@ -94,14 +94,21 @@ settings_draw:
     UI_TEXT 14, 228, mode_hint, C_MUTED
     BUTTON 362, 222, 104, mode_test
     RECT 12, 254, 456, 1, C_LINE
-    UI_TEXT 14, 271, lang_hint, C_MUTED
-    cmp dword [ui_scale],2
-    je .big
-    UI_TEXT 207,271,scale_one,C_ACCENT
-    jmp .language
-.big:
-    UI_TEXT 207,271,scale_two,C_ACCENT
-.language:
+    mov esi,theme_light
+    cmp byte [dark_mode],0
+    je .appearance
+    mov esi,theme_dark
+.appearance:
+    mov eax,14
+    mov ebx,266
+    mov ecx,164
+    call draw_button
+    mov eax,[ui_scale]
+    mov esi,[scale_labels+rax*4-16]
+    mov eax,192
+    mov ebx,266
+    mov ecx,156
+    call draw_button
     mov esi, lang_en
     cmp byte [russian], 0
     je .lang
@@ -142,21 +149,30 @@ settings_click:
 .bottom:
     cmp ebx,266
     jb .test
-    cmp eax,207
+    cmp ebx,288
+    jae .done
+    cmp eax,14
     jb .done
-    cmp eax,358
+    cmp eax,178
+    jb toggle_theme
+    cmp eax,192
+    jb .done
+    cmp eax,348
     jb toggle_scale
-.test:
-    cmp eax, 362
-    jb .done
-    cmp ebx, 245
-    jb display_preview
-    cmp ebx, 266
+    cmp eax,362
     jae toggle_language
+    ret
+.test:
+    cmp eax,362
+    jb .done
+    cmp ebx,245
+    jb display_preview
 .done:
     ret
 
 settings_key:
+    cmp al, 't'
+    je toggle_theme
     cmp al, 13
     je display_preview
     cmp ah, 0x49
@@ -293,7 +309,7 @@ preview_draw:
 mode_top dd 0
 mode_choice dd 0
 previous_mode dd 0
-previous_scale dd 1
+previous_scale dd 4
 previewing db 0
 preview_time db 0
 mode_deadline dd 0
@@ -307,9 +323,14 @@ mode_hint db 'Select a mode and press Enter to test.',0
 mode_prev db 'PgUp',0
 mode_next db 'PgDn',0
 mode_test db 'Test mode',0
-lang_hint db 'F7  Keyboard layout',0
-scale_one db 'F11  1x / 2x',0
-scale_two db 'F11  2x / 1x',0
+theme_light db 'Appearance: Light',0
+theme_dark db 'Appearance: Dark',0
+scale_labels dd scale_100,scale_125,scale_150,scale_175,scale_200
+scale_100 db 'F11   100%',0
+scale_125 db 'F11   125%',0
+scale_150 db 'F11   150%',0
+scale_175 db 'F11   175%',0
+scale_200 db 'F11   200%',0
 lang_en db 'English',0
 lang_ru db 'Русский',0
 mode_question db 'Keep display mode?  Undo in',0

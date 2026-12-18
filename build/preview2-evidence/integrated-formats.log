@@ -1,0 +1,5 @@
+DEMO.TXT 18 66b1e326cc8ffee00b224d388c326e6a304e99156ad19617219ba7072e8e9d6a
+Staged verified files on /tmp/tmpmdbo8rfu/staged.img. Nothing was installed or executed.
+PASS 20 binary/container cases, APP directory, misleading filename, explicit no-execute state
+PASS 51 assembler instructions compared byte-for-byte with NASM; exact disassembly round trip; invalid bytes rejected
+PASS actual bundle pack/verify/stage CLI; raw staged bytes; checksum and path rejection

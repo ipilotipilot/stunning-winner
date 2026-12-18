@@ -1,0 +1,12 @@
+PASS reproducible first-party mailcheck.elf: d7569c1173beec91410b74665e087ca537ff4acc74dc601f48215b4d55473476
+stable: kernel 99251 bytes (194 sectors), IDE 2097152 bytes
+Release IMG b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53
+PASS SeaBIOS MADT records 1 vs QMP; BSP-only execution; two Ring 3 ELF processes exchanged payloads.
+PASS SeaBIOS MADT records 2 vs QMP; BSP-only execution; two Ring 3 ELF processes exchanged payloads.
+PASS SeaBIOS MADT records 4 vs QMP; BSP-only execution; two Ring 3 ELF processes exchanged payloads.
+PASS SeaBIOS MADT records 8 vs QMP; BSP-only execution; two Ring 3 ELF processes exchanged payloads.
+PASS SeaBIOS MADT records 16 vs QMP; BSP-only execution; two Ring 3 ELF processes exchanged payloads.
+PASS 4 MiB: ten additional paired exchanges, no free-page/used-heap drift; cancel + wait + reap, normal wait, stale handle and protected kernel IDs.
+PASS missing ACPI and no NX fail closed without losing the desktop.
+stable: kernel 99979 bytes (196 sectors), IDE 2097152 bytes
+PASS copy ranges: first/last bytes, exact end, split regions, wraparound, guard, read-only code, fake address, zero length.

@@ -46,9 +46,9 @@ kernel_v05_trace:
     mov r9,[ticks]
     mov [r8],r9
     mov [r8+8],rsi
-    mov r9,[kt_id+rcx*8]
+    mov r9,[rcx+tcb.id]
     mov [r8+16],r9
-    mov r9,[kt_id+rdx*8]
+    mov r9,[rdx+tcb.id]
     mov [r8+24],r9
     mov [r8+32],rdi
     inc qword [kv_trace_n]
@@ -80,7 +80,7 @@ kv_compute:
     cmp edx,[kv_float+r13*4]
     jne kv_fail
     mov [kv_iter+r13*8],r15
-    cmp qword [kt_time+rbx*8],15 ; not wall time: ticks charged to this worker
+    cmp qword [rbx+tcb.time],15 ; not wall time: ticks charged to this worker
     jb .spin
     fstp st0
     mov rax,r12
@@ -133,9 +133,9 @@ kv_validate:
     call kthread_sleep
     mov rdi,r15
     call kt_lookup
-    cmp byte [kt_state+rax],KT_PAUSED
+    cmp byte [rax+tcb.state],KT_PAUSED
     jne kv_fail
-    cmp qword [kt_time+rax*8],0
+    cmp qword [rax+tcb.time],0
     jne kv_fail
     mov rdi,r15
     call kthread_resume

@@ -57,6 +57,9 @@ interrupt_init:
     add rdi,16
     loop .gate
     mov byte [idt64+8*16+4],1
+%if STAGE >= 4
+    mov byte [idt64+0x80*16+5],0xee  ; present DPL3 interrupt gate
+%endif
     lidt [idt64_ptr]
     ; Remap master/slave and start with only the PIT unmasked.
     mov al,0x11
@@ -113,11 +116,17 @@ irq_common:
     and rsp,-16
     mov rax,[rbp+120]
 %if STAGE >= 4
+    cmp eax,0x80
+    je kprocess_syscall
     cmp eax,0x81                ; kernel-only software reschedule, not a PIC IRQ
     je .reschedule
 %endif
     cmp eax,32
+%if STAGE >= 4
+    jb kprocess_fault
+%else
     jb fault
+%endif
     cmp eax,48
     jae fault
     cmp eax,32

@@ -1,0 +1,43 @@
+{
+  "boot_bytes": 512,
+  "loader_bytes": 12288,
+  "kernel_bytes": 99251,
+  "image_bytes": 2097152,
+  "image_sha256": "b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53",
+  "boot_8m_seconds": 0.253,
+  "qemu": "Debian 1:10.0.13+ds-0+deb13u1",
+  "after_boot_seconds": 2.0,
+  "after_boot_cpu_seconds": 0.02,
+  "after_boot_one_core_pct": 1.0,
+  "idle_seconds": 8.0,
+  "idle_cpu_seconds": 0.06,
+  "idle_one_core_pct": 0.75,
+  "stack_used_bytes": 976,
+  "stack_reserved_bytes": 32768,
+  "kernel_reserved_bytes": 344064,
+  "boot_4m_seconds": 0.225,
+  "boot_16m_seconds": 0.233,
+  "migration_v02_32m_seconds": 0.265,
+  "migration_v03_8m_seconds": 0.21,
+  "soak_idle_seconds": 60.001,
+  "soak_one_core_pct": 1.35,
+  "windows_memory_initial": {
+    "managed_pages": 651,
+    "free_pages": 559,
+    "heap_capacity": 4096,
+    "heap_used": 618,
+    "page_tables": 19,
+    "dynamic_mappings": 4174
+  },
+  "window_cycles": 64,
+  "window_open_close_pairs": 320,
+  "window_test_seconds": 28.144,
+  "windows_memory_final": {
+    "managed_pages": 651,
+    "free_pages": 559,
+    "heap_capacity": 4096,
+    "heap_used": 618,
+    "page_tables": 19,
+    "dynamic_mappings": 4174
+  }
+}

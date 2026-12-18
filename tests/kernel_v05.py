@@ -34,7 +34,15 @@ def test_preemption():
                 assert len(switches) >= 3, (tid, events)
                 assert all(stack+8-8192 <= frame < stack for _, frame in switches)
                 guard = stack+8-8192-4096
-                assert not guard % 4096 and vm.ram(0x53000 + guard//4096*8, 8)==bytes(8)
+                assert not guard % 4096
+                table = 0x50000
+                for shift in (39,30,21,12):
+                    pte = int.from_bytes(vm.ram(table+((guard>>shift)&511)*8,8), "little")
+                    if shift == 12:
+                        assert not (pte & 1), hex(pte)
+                    else:
+                        assert pte & 1
+                        table = pte & 0x000ffffffffff000
                 counts.append(len(switches))
             # Both workers lost the CPU to PIT IRQs before either exited voluntarily.
             first_exit = min(t for t,vec,old,new,frame in events if old in (tid_a,tid_b) and vec==0x81)

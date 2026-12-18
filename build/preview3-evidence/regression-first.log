@@ -1,0 +1,85 @@
+myos blkid lsblk ls dir Get-ChildItem tree find_linux mdfind
+pwd Get-Location cd chdir Set-Location mkdir md touch
+New-Item rm Remove-Item del erase rmdir rd cp copy
+Copy-Item mv move ren rename Move-Item Rename-Item cat
+type_win Get-Content Set-Content Add-Content
+Clear-Content stat Get-Item file Test-Path realpath
+Resolve-Path basename dirname open start Invoke-Item
+Text
+echo Write-Output Write-Host printf grep find_win
+Select-String findstr head tail wc uniq sort rev tr cmp
+comp fc_win pbcopy pbpaste Get-Clipboard Set-Clipboard
+more less diff strings cut
+Info
+version ver sw_vers uname systeminfo Get-ComputerInfo
+cpuinfo meminfo arch free lscpu lspci dmesg threads
+thread-demo thread-pause thread-resume thread-reap kill
+wait ipc-demo process-demo ps vmstat hexdump xxd uptime
+Get-Uptime date Get-Date time_win time_linux df du env
+printenv set unset
+System
+fsck chkdsk sleep Start-Sleep reboot Restart-Computer
+halt shutdown
+help NAME   Tab complete   Ctrl+R search   PgUp/PgDn
+
+Traceback (most recent call last):
+  File "<project>/tests/test_myos.py", line 541, in <module>
+    run(parser.parse_args().soak)
+  File "<project>/tests/test_myos.py", line 503, in run
+    check_document(vm)
+  File "<project>/tests/test_myos.py", line 110, in check_document
+    check_terminal(vm)
+  File "<project>/tests/terminal.py", line 44, in check_terminal
+    assert viewport() == before
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError
+memory PASS early exception TEST_PM_FAULT
+commands PASS shell
+memory PASS early exception TEST_LM_FAULT
+memory PASS UD
+memory PASS PF
+memory PASS RO
+memory PASS NX
+memory PASS CORRUPT
+memory PASS HEAP
+memory PASS NX detection
+commands PASS files
+integration PASS quick start, Settings, clipboard and protection from conflicting writes
+integration PASS 2x UI, About, mouse hit testing and bottom-right cursor clipping
+display PASS 75 linear modes, full pixels, DAC/RGB, cursor, guard bytes, F12, Esc, timeout
+integration PASS 4 MiB mode allocation rollback, retry and mouse cancellation
+storage PASS original V0.2 data, migration, target collision and guest remount
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+storage PASS original V0.3 data, migration, target collision and guest remount
+ram PASS {'memory_mib': 4, 'boot_seconds': 0.28, 'e820_usable_bytes': 3668992, 'managed_bytes': 2666496, 'managed_in_use': 376832, 'free_bytes': 2289664, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 745472, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+commands PASS text, clipboard, UTF-8 and pipelines
+storage PASS 256 entries, 16-bit IDs, no slots, reuse and Cyrillic paths
+ram PASS {'memory_mib': 8, 'boot_seconds': 0.286, 'e820_usable_bytes': 7863296, 'managed_bytes': 6860800, 'managed_in_use': 376832, 'free_bytes': 6483968, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 745472, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+storage PASS full-volume file, no-space rollback and full CRC scan
+storage PASS large binary stream, unaligned append and recursive copy
+storage PASS 131073-byte save, bounded read, rejection of short buffer and replacement
+storage PASS 255-byte path, malformed UTF-8, growth rollback and invalidated stream
+ram PASS {'memory_mib': 16, 'boot_seconds': 0.224, 'e820_usable_bytes': 16251904, 'managed_bytes': 15249408, 'managed_in_use': 376832, 'free_bytes': 14872576, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 745472, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+storage PASS interrupted metadata commit and previous generation recovery
+storage PASS damaged data rejected by fs_check, fs_read and host checker
+commands PASS system information and filesystem checks
+ram PASS {'memory_mib': 32, 'boot_seconds': 0.279, 'e820_usable_bytes': 33029120, 'managed_bytes': 32026624, 'managed_in_use': 376832, 'free_bytes': 31649792, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 745472, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 64, 'boot_seconds': 0.294, 'e820_usable_bytes': 66583552, 'managed_bytes': 65581056, 'managed_in_use': 376832, 'free_bytes': 65204224, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 745472, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 256, 'boot_seconds': 0.25, 'e820_usable_bytes': 267910144, 'managed_bytes': 266895360, 'managed_in_use': 376832, 'free_bytes': 266518528, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 16384, 'kernel_and_runtime_bytes': 757760, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 1024, 'boot_seconds': 0.379, 'e820_usable_bytes': 1073216512, 'managed_bytes': 1072152576, 'managed_in_use': 376832, 'free_bytes': 1071775744, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 65536, 'kernel_and_runtime_bytes': 806912, 'high_physical_address': None}
+commands PASS boundary cases, completion and history search
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 5120, 'boot_seconds': 0.979, 'e820_usable_bytes': 5368183808, 'managed_bytes': 5366792192, 'managed_in_use': 376832, 'free_bytes': 5366415360, 'kernel_reserved_bytes': 344064, 'bitmap_bytes': 393216, 'kernel_and_runtime_bytes': 1134592, 'high_physical_address': 4294971392}
+boot PASS Long Mode CS64 A20 E820 {'CR0': 2147549201, 'CR3': 327680, 'CR4': 32, 'EFER': 3328}
+boot PASS CPU rejection and corrupted kernel
+storage PASS 1024 create/remove cycles, verified metadata generation and full space recovery
+commands PASS all 144 registered names
+commands PASS per-name help and invalid arity
+commands PASS stream limits, binary data and failed redirections
+Test failure. See build/verification.json

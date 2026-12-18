@@ -1,0 +1,50 @@
+Exact clean image: 47115e5eea5773fee99af1a07d3d2c3a229714cc3c367d61aff9f8d24e47be8d
+MyOS V0.4
+x86-64 Long Mode EFER=0000000000000D00
+E820 entries=0000000000000007
+VBE modes=000000000000005D
+x86-64 Long Mode / QEMU Virtual CPU version 2.5+
+CPU: LM PAE MMX SSE SSE2 SSE3 NX
+RAM: 32255 KiB usable
+Kernel: 81956 bytes
+Free pages=0000000000001E8D
+Reserved end=0000000000150000
+Memory and interrupts OK
+MyFS3 mounted
+PS/2 ready
+DISPI modes=000000000000004B
+Scheduler: preemptive PIT, single CPU, dynamic kernel threads
+Desktop ready
+Terminal
+os> thread-demo
+Started two CPU jobs. Inspect with threads.
+os> process-demo
+Started bundled native ELF64, PID 5
+About MyOS
+Activity Monitor
+Terminal
+os> cat user:/note.txt
+an independent volume
+os> ps
+PID STATE PIT-TICKS [EXIT]
+5 terminated 0 42
+os> threads
+TID STATE PIT-TICKS [EXIT]
+1 running 20
+2 ready 17
+3 terminated 20 500500
+4 terminated 20 1836311903
+5 terminated 0 42
+os> threads
+TID STATE PIT-TICKS [EXIT]
+1 running 23
+2 ready 20
+3 terminated 20 500500
+4 terminated 20 1836311903
+5 terminated 0 42
+os> thread-reap 5
+Thread state updated.
+os> fsck
+MyFS3: OK
+
+PASS exact release: native CPL3 + two PIT workers + GUI monitor + FAT32 user read + MyFS3 fsck + process reap; FAT hash unchanged.

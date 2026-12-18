@@ -339,6 +339,9 @@ term_cmd_cd:
     mov [term_cwd], eax
     ret
 term_cmd_ls:
+    call vfs_path
+    test al,al
+    jnz vfs_list_user
     call term_optional
     jc term_fs_error
     call fs_stat
@@ -602,6 +605,9 @@ term_cmd_clear_content:
     call fs_write
     jmp term_fs_result
 term_cmd_stat:
+    call vfs_path
+    test al,al
+    jnz p3_stat
     call term_lookup
     jc term_fs_error
     push rax
@@ -609,6 +615,9 @@ term_cmd_stat:
     pop rax
     jmp term_kind
 term_cmd_file:
+    call vfs_path
+    test al,al
+    jnz vfs_file_user
     call term_lookup
     jc term_fs_error
 term_kind:
@@ -690,6 +699,13 @@ term_cmd_cat:
 .file:
     mov ebx, [term_file_arg]
     mov esi, [abs term_arg1+rbx]
+    call vfs_path
+    test al,al
+    jz .system_file
+    call vfs_cat_user
+    jc term_error
+    jmp .next
+.system_file:
     call term_lookup
     jc term_fs_error
     mov [term_file_id], eax
@@ -964,3 +980,5 @@ term_aliases times TERM_SLOTS * TERM_SLOT_SIZE db 0
 term_env times TERM_SLOTS * TERM_SLOT_SIZE db 0
 
 %include "apps/terminal/kernel_threads.asm"
+
+%include "fs/vfs_terminal.asm"

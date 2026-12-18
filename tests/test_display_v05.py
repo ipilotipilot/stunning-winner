@@ -80,12 +80,13 @@ def run():
         compare(vm,wide,bar['address'],guard)  # all RGB565 bytes + host PPM size
         vm.shot('desktop-wide-v05')
         before,edge1=native_check(vm,1)
-        vm.key('f11'); vm.expect('UI scale changed')
+        for _ in range(4):
+            vm.key('f11'); vm.expect('UI scale changed')
         wait_for_idle(vm)
         after,edge2=native_check(vm,2)
         assert any(after[j*2][i*2:i*2+2]!=bytes([v,v])
                    for j,row in enumerate(before) for i,v in enumerate(row))
-        compare(vm,wide,bar['address'],guard)
+        compare(vm,wide,bar['address'],guard,scale=8)
         vm.shot('desktop-wide-v05-2x')
         vm.key('f12'); vm.expect('Display restored'); vm.expect('640x480  8 bpp')
         report=dict(image_sha256=hashlib.sha256(vm.disk.read_bytes()).hexdigest(),

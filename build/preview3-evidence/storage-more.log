@@ -1,0 +1,2 @@
+PASS ext4 independently formatted block size 2048
+PASS ext4 independently formatted block size 4096

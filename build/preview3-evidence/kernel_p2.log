@@ -1,0 +1,6 @@
+stable: kernel 100171 bytes (196 sectors), IDE 2097152 bytes
+PASS 4 MiB: thread capacity 27; two 24-worker cycles; guarded stacks, synchronization and allocator reclamation.
+PASS 8 MiB: thread capacity 27; two 24-worker cycles; guarded stacks, synchronization and allocator reclamation.
+PASS 64 MiB: thread capacity 27; two 24-worker cycles; guarded stacks, synchronization and allocator reclamation.
+stable: kernel 99251 bytes (194 sectors), IDE 2097152 bytes
+PASS release: interactive F3 thread-demo, pause, verify state, resume, reap and reject stale handle.

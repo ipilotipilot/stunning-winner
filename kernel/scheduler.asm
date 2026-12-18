@@ -1,8 +1,5 @@
-; Single-CPU kernel scheduler. No privilege change or userspace entry here.
-; All manipulations of the runnable set are performed with maskable IRQs off.
-; Slot 0 = boot/desktop, 1 = idle, 2..7 = kernel threads; slot != public TID.
-%define KTHREAD_SLOTS 8
-%define KT_FREE 0
+; Single-CPU, preemptive PIT scheduler. Runnable objects form a circular list.
+%define MYOS_P2_KTHREAD_SNAPSHOT 1
 %define KT_READY 1
 %define KT_RUNNING 2
 %define KT_SLEEP 3
@@ -10,42 +7,51 @@
 %define KT_DEAD 5
 %define KT_INPUT 6
 %define KT_PAUSED 7
+%define KT_SYNC 8
 %define KT_STACK 8192
-%define KT_STRIDE (4096+KT_STACK)
-; Indexed arrays have one element per slot. The boot stack keeps its own guard.
+%define KT_STRIDE 12288   ; one unmapped guard below two owned pages
+%define KT_REGION 0x100000000
+struc tcb
+ .fx: resb 512
+ .next: resq 1
+ .prev: resq 1
+ .frame: resq 1
+ .top: resq 1
+ .id: resq 1
+ .time: resq 1
+ .wake: resq 1
+ .joined: resq 1
+ .result: resq 1
+ .exit: resq 1
+ .tls: resq 1
+ .waitnext: resq 1
+ .process: resq 1               ; 0 for ordinary kernel workers
+ .state: resb 1
+ .quantum: resb 1
+endstruc
 section .bss
-alignb 4096
-kt_stack_area resb (KTHREAD_SLOTS-1)*KT_STRIDE
 alignb 16
-kt_fx resb KTHREAD_SLOTS*512
+kt_boot resb tcb_size
+alignb 16
 kt_fx_clean resb 512
-kt_frame resq KTHREAD_SLOTS
-kt_top resq KTHREAD_SLOTS
-kt_id resq KTHREAD_SLOTS
-kt_time resq KTHREAD_SLOTS
-kt_wake resq KTHREAD_SLOTS
-kt_joined resq KTHREAD_SLOTS      ; target TID, zero if not waiting
-kt_join_result resq KTHREAD_SLOTS ; copy on wake, survives immediate reap
-kt_exit_code resq KTHREAD_SLOTS
-kt_tls resq KTHREAD_SLOTS        ; one native pointer-sized thread-local cell
-kt_state resb KTHREAD_SLOTS
-kt_quantum resb KTHREAD_SLOTS    ; weighted RR, positive bounded 1..3
 section .text
-sched_next_tid dq 3
-sched_current dd 0
+sched_next_tid dq 2
+sched_current dq kt_boot
+sched_idle_ptr dq 0
+sched_count dq 1
 sched_left db 2
 sched_live db 0
+align 4
 sched_mxcsr dd 0x1f80
 
 scheduler_init:
     pushfq
     cli
     push rbx
-    ; AMD64 baseline includes FXSAVE, SSE2 and x87. Do not expose OSXSAVE;
-    ; native threads cannot use AVX state not preserved by FXSAVE64.
+    call p3_acpi_init
     mov rax,cr0
-    and rax,~(4|8)         ; EM=0 TS=0
-    or eax,0x22            ; MP=1 NE=1
+    and rax,~(4|8)
+    or eax,0x22
     mov cr0,rax
     mov rax,cr4
     and rax,~(1<<18)
@@ -59,85 +65,51 @@ scheduler_init:
 %assign sx sx+1
 %endrep
     fxsave64 [kt_fx_clean]
-    mov rsi,kt_fx_clean
-    mov edi,kt_fx
-    mov ecx,64
-    rep movsq
-    mov ebx,1
-.guards:
-    imul eax,ebx,KT_STRIDE
-    add eax,kt_stack_area-KT_STRIDE
-    mov rdi,rax
-    shr eax,12
-    mov qword [ROOT_PT+0x3000+rax*8],0
-    invlpg [rdi]
-    add edi,KT_STRIDE
-    mov [kt_top+rbx*8],rdi
-    inc ebx
-    cmp ebx,KTHREAD_SLOTS
-    jb .guards
-    mov qword [kt_top],stack_top
-    mov qword [kt_id],1
-    mov byte [kt_state],KT_RUNNING
-    mov byte [kt_quantum],2
-    mov ebx,1
-    mov rdi,scheduler_idle
+    fxsave64 [kt_boot+tcb.fx]
+    mov qword [kt_boot+tcb.next],kt_boot
+    mov qword [kt_boot+tcb.prev],kt_boot
+    mov qword [kt_boot+tcb.top],stack_top
+    mov qword [kt_boot+tcb.id],1
+    mov byte [kt_boot+tcb.state],KT_RUNNING
+    mov byte [kt_boot+tcb.quantum],2
+    mov edi,scheduler_idle
     xor esi,esi
     xor edx,edx
-    mov qword [kt_id+8],2
-    call kt_seed
+    call kthread_create
+    test rax,rax
+    jz memory_failed
+    mov rax,[kt_boot+tcb.next]
+    mov [sched_idle_ptr],rax
     mov byte [sched_live],1
     LOG msg_sched
 %ifdef KERNEL_V05_TEST
     call kernel_v05_begin
 %endif
+%ifdef KERNEL_P3_TEST
+    mov edi,p3_span_test_entry
+    xor esi,esi
+    xor edx,edx
+    call kthread_create
+%endif
+%ifdef KPROCESS_P2_TEST
+    mov edi,p2_process_probe
+    xor esi,esi
+    xor edx,edx
+    call kthread_create
+%endif
+%ifdef KERNEL_P2_TEST
+    mov edi,p2_probe
+    xor esi,esi
+    xor edx,edx
+    call kthread_create
+%endif
     pop rbx
     popfq
     ret
 
-; RBX=free slot>=1; RDI=procedure, RSI=argument, EDX=priority (0..2).
-; Construct exactly the frame popped by irq_common/iretq. Hardware also pushes
-; SS:RSP in 64-bit mode for same-CPL interrupts. Entry shim calls our routine.
-kt_seed:
-    mov r8,rdi
-    mov r9,rsi
-    inc edx
-    mov [kt_quantum+rbx],dl
-    mov r10,[kt_top+rbx*8]
-    lea r11,[r10-176]          ; 15 GP regs + vector/error + 5-qword HW frame
-    mov rdi,r11
-    xor eax,eax
-    mov ecx,22
-    rep stosq
-    mov [r11+24],r8            ; r12 = entry
-    mov [r11+72],r9            ; rdi = argument
-    mov qword [r11+136],kt_bootstrap
-    mov qword [r11+144],CODE64
-    mov qword [r11+152],0x202
-    mov [r11+160],r10
-    mov qword [r11+168],DATA64
-    mov [kt_frame+rbx*8],r11
-    mov edi,ebx
-    shl edi,9
-    add edi,kt_fx
-    mov esi,kt_fx_clean
-    mov ecx,64
-    rep movsq
-    mov qword [kt_time+rbx*8],0
-    mov qword [kt_tls+rbx*8],0
-    mov qword [kt_joined+rbx*8],0
-    mov qword [kt_join_result+rbx*8],0
-    mov qword [kt_exit_code+rbx*8],0
-    mov byte [kt_state+rbx],KT_READY
-    ret
-kt_bootstrap:
-    cld
-    call r12                   ; stack 16-aligned before normal SysV-style call
-    mov rdi,rax
-    jmp kthread_exit
-
-; RDI=trusted kernel entry, RSI=argument, EDX=priority 0..2.
-; RAX=new monotonically increasing TID or zero on error/table full/exhaustion.
+; RDI = trusted kernel procedure; RSI = argument; EDX = priority (0..2).
+; Allocate TCB (including FXSAVE area) and two physical pages. The list is
+; sorted by stack VA and doubles as the stack arena's free-range index.
 kthread_create:
     test rdi,rdi
     jz .bad
@@ -146,25 +118,89 @@ kthread_create:
     pushfq
     cli
     push rbx
-    mov ebx,2
-.scan:
-    cmp byte [kt_state+rbx],KT_FREE
-    je .found
-    inc ebx
-    cmp ebx,KTHREAD_SLOTS
-    jb .scan
+    push r12
+    push r13
+    push r14
+    push r15
+    push rbp
+    mov r12,rdi
+    mov r13,rsi
+    lea r14d,[rdx+1]
+    cmp qword [sched_next_tid],0
+    je .no
+    mov edi,tcb_size
+    call kmalloc
+    test rax,rax
+    jz .no
+    mov rbx,rax
+    mov rdi,rax
+    mov ecx,tcb_size
+    xor eax,eax
+    rep stosb
+    mov rbp,KT_REGION+KT_STRIDE
+    mov r15d,kt_boot
+.findgap:
+    mov rcx,[r15+tcb.next]
+    cmp rcx,kt_boot
+    je .gap
+    cmp rbp,[rcx+tcb.top]
+    jb .gap
+    add rbp,KT_STRIDE
+    mov r15,rcx
+    jmp .findgap
+.gap:
+    mov [rbx+tcb.top],rbp
+    lea rdi,[rbp-KT_STACK]
+    call kt_page
+    test eax,eax
+    jz .free
+    lea rdi,[rbp-4096]
+    call kt_page
+    test eax,eax
+    jnz .seed
+    lea rdi,[rbp-KT_STACK]
+    call kt_drop_page
+.free:
+    mov rdi,rbx
+    call kfree
 .no:
     xor eax,eax
     jmp .out
-.found:
+.seed:
+    mov rdi,rbx
+    mov esi,kt_fx_clean
+    mov ecx,64
+    rep movsq
+    lea r11,[rbp-176]
+    mov rdi,r11
+    xor eax,eax
+    mov ecx,22
+    rep stosq
+    mov [r11+24],r12
+    mov [r11+72],r13
+    mov qword [r11+136],kt_bootstrap
+    mov qword [r11+144],CODE64
+    mov qword [r11+152],0x202
+    mov [r11+160],rbp
+    mov qword [r11+168],DATA64
+    mov [rbx+tcb.frame],r11
+    mov [rbx+tcb.quantum],r14b
+    mov byte [rbx+tcb.state],KT_READY
     mov rax,[sched_next_tid]
-    test rax,rax
-    jz .no                     ; do not wrap and accidentally reuse public IDs
+    mov [rbx+tcb.id],rax
     inc qword [sched_next_tid]
-    mov [kt_id+rbx*8],rax
-    call kt_seed
-    mov rax,[kt_id+rbx*8]
+    mov rcx,[r15+tcb.next]
+    mov [rbx+tcb.next],rcx
+    mov [rbx+tcb.prev],r15
+    mov [rcx+tcb.prev],rbx
+    mov [r15+tcb.next],rbx
+    inc qword [sched_count]
 .out:
+    pop rbp
+    pop r15
+    pop r14
+    pop r13
+    pop r12
     pop rbx
     popfq
     ret
@@ -172,63 +208,106 @@ kthread_create:
     xor eax,eax
     ret
 
+; Kernel stack data pages (private VA, supervisor RW, NX where available).
+kt_page:
+    push rdi
+    call pmm_alloc
+    pop rdi
+    test rax,rax
+    jz .done
+    push rax
+    mov rsi,rax
+    mov edx,2
+    call vmm_map
+    pop rdi
+    test eax,eax
+    jnz .done
+    call pmm_release
+    xor eax,eax
+.done:
+    ret
+kt_drop_page:
+    call vmm_unmap
+    test rax,rax
+    jz memory_failed
+    mov rdi,rax
+    call pmm_release
+    test eax,eax
+    jz memory_failed
+    ret
+
+kt_bootstrap:
+    cld
+    call r12
+    mov rdi,rax
+    jmp kthread_exit
 scheduler_idle:
     sti
     hlt
     jmp scheduler_idle
-
-; Should only be called by desktop with interrupts off after input_pending.
-; One PIT tick is the deadline for clock/preview polling. Keyboard and mouse
-; IRQs wake it immediately. With no other work, a real idle thread runs HLT.
 scheduler_desktop_wait:
     mov rax,[ticks]
     inc rax
-    mov [kt_wake],rax
-    mov byte [kt_state],KT_INPUT
+    mov [kt_boot+tcb.wake],rax
+    mov byte [kt_boot+tcb.state],KT_INPUT
     int 0x81
     ret
 kthread_yield:
     int 0x81
     ret
-; RDI = ticks relative to now, restricted to signed half-range for wrap-safe
-; deadline checking. Zero yields without sleeping.
 kthread_sleep:
     test rdi,rdi
     jz kthread_yield
     js .done
     pushfq
     cli
-    mov eax,[sched_current]
+    mov rax,[sched_current]
     add rdi,[ticks]
-    mov [kt_wake+rax*8],rdi
-    mov byte [kt_state+rax],KT_SLEEP
+    mov [rax+tcb.wake],rdi
+    mov byte [rax+tcb.state],KT_SLEEP
     int 0x81
     popfq
 .done:
     ret
 
-; RDI=TID, returns EAX=1 and RDX=exit status, else EAX=0.
-; Multiple joiners may observe one exit. A separate reap releases a dead slot.
-; Joins on self, idle and desktop are rejected. Cyclic waits are caller errors.
+; ONLY use the returned pointer while IRQs remain disabled. RDI=TID, RAX=TCB|0.
+kt_lookup:
+    mov eax,kt_boot
+.scan:
+    cmp [rax+tcb.id],rdi
+    je .done
+    mov rax,[rax+tcb.next]
+    cmp rax,kt_boot
+    jne .scan
+    xor eax,eax
+.done:
+    ret
+; Worker-only lookup protects desktop & idle from shell manipulations.
+kt_worker:
+    cmp rdi,3
+    jae kt_lookup
+    xor eax,eax
+    ret
+
 kthread_join:
     pushfq
     cli
-    call kt_lookup
-    cmp eax,2
-    jl .no
-    mov ecx,[sched_current]
-    cmp ecx,eax
+    call kt_worker
+    test rax,rax
+    jz .no
+    mov rcx,[sched_current]
+    cmp rcx,rax
     je .no
-    cmp byte [kt_state+rax],KT_DEAD
+    cmp byte [rax+tcb.state],KT_DEAD
     je .dead
-    mov [kt_joined+rcx*8],rdi
-    mov byte [kt_state+rcx],KT_JOIN
+    mov [rcx+tcb.joined],rdi
+    mov byte [rcx+tcb.state],KT_JOIN
     int 0x81
-    mov ecx,[sched_current]
-    mov rdx,[kt_join_result+rcx*8]
+    mov rcx,[sched_current]
+    mov rdx,[rcx+tcb.result]
     jmp .yes
 .dead:
-    mov rdx,[kt_exit_code+rax*8]
+    mov rdx,[rax+tcb.exit]
 .yes:
     mov eax,1
     popfq
@@ -237,77 +316,120 @@ kthread_join:
     xor eax,eax
     popfq
     ret
-
-; RDI=TID. Internal lookup, IRQs off. EAX=slot or -1.
-kt_lookup:
-    xor eax,eax
-.scan:
-    cmp byte [kt_state+rax],KT_FREE
-    je .next
-    cmp [kt_id+rax*8],rdi
-    je .done
-.next:
-    inc eax
-    cmp eax,KTHREAD_SLOTS
-    jb .scan
-    mov eax,-1
-.done:
-    ret
 kthread_reap:
     pushfq
     cli
-    call kt_lookup
-    cmp eax,2
-    jl .no
-    cmp byte [kt_state+rax],KT_DEAD
+    push rbx
+    call kt_worker
+    test rax,rax
+    jz .no
+    cmp byte [rax+tcb.state],KT_DEAD
     jne .no
-    mov byte [kt_state+rax],KT_FREE
-    mov eax,1
+    mov rbx,rax
+    mov rax,[rbx+tcb.prev]
+    mov rcx,[rbx+tcb.next]
+    mov [rax+tcb.next],rcx
+    mov [rcx+tcb.prev],rax
+    dec qword [sched_count]
+    mov rdi,[rbx+tcb.process]
+    test rdi,rdi
+    jz .stacks
+    call kprocess_destroy
+.stacks:
+    mov rdi,[rbx+tcb.top]
+    sub rdi,4096
+    call kt_drop_page
+    mov rdi,[rbx+tcb.top]
+    sub rdi,8192
+    call kt_drop_page
+    mov rdi,rbx
+    call kfree
     jmp .out
 .no:
     xor eax,eax
 .out:
+    pop rbx
     popfq
     ret
 kthread_exit:
     cli
-    mov eax,[sched_current]
-    cmp eax,2
+    mov rax,[sched_current]
+    mov rcx,[rax+tcb.id]
+    cmp rcx,3
     jb .invalid
-    mov [kt_exit_code+rax*8],rdi
-    mov rcx,[kt_id+rax*8]
-    mov byte [kt_state+rax],KT_DEAD
-    xor edx,edx
-.scan:
-    cmp byte [kt_state+rdx],KT_JOIN
-    jne .next
-    cmp [kt_joined+rdx*8],rcx
-    jne .next
-    mov [kt_join_result+rdx*8],rdi
-    mov qword [kt_joined+rdx*8],0
-    mov byte [kt_state+rdx],KT_READY
-.next:
-    inc edx
-    cmp edx,KTHREAD_SLOTS
-    jb .scan
+    call kt_publish_exit
     int 0x81
 .invalid:
     mov esi,msg_bad_thread
     jmp panic
 
-; RAX points to current thread's one private native TLS cell.
-kthread_tls:
-    mov eax,[sched_current]
-    lea rax,[kt_tls+rax*8]
+; RAX=target TCB, RCX=its TID, RDI=status. Caller holds the UP IRQ guard.
+kt_publish_exit:
+    mov [rax+tcb.exit],rdi
+    mov byte [rax+tcb.state],KT_DEAD
+    mov edx,kt_boot
+.scan:
+    cmp byte [rdx+tcb.state],KT_JOIN
+    jne .next
+    cmp [rdx+tcb.joined],rcx
+    jne .next
+    mov [rdx+tcb.result],rdi
+    mov qword [rdx+tcb.joined],0
+    mov byte [rdx+tcb.state],KT_READY
+.next:
+    mov rdx,[rdx+tcb.next]
+    cmp rdx,kt_boot
+    jne .scan
     ret
 
-; RDI=current saved GP/IRET frame, ESI=vector. GP registers already saved.
-; EOI has been sent for hardware IRQs. Return RAX=selected frame. Vector 81h
-; is a privileged-only software gate: never EOI for it. No nested IRQ here.
+kthread_tls:
+    mov rax,[sched_current]
+    add rax,tcb.tls
+    ret
+; Copy a bounded list to caller-owned kernel memory with a single IRQ guard.
+; RDI=buffer, RSI=row capacity, RAX=returned rows. Null returns zero.
+kprocess_snapshot:
+    mov r8d,1
+    jmp ks_snapshot
+kthread_snapshot:
+    xor r8d,r8d
+ks_snapshot:
+    pushfq
+    cli
+    xor eax,eax
+    test rdi,rdi
+    jz .done
+    mov edx,kt_boot
+.loop:
+    cmp rax,rsi
+    jae .done
+    test r8d,r8d
+    jz .copy
+    cmp qword [rdx+tcb.process],0
+    je .next
+.copy:
+    mov rcx,[rdx+tcb.id]
+    mov [rdi],rcx
+    movzx ecx,byte [rdx+tcb.state]
+    mov [rdi+8],rcx
+    mov rcx,[rdx+tcb.time]
+    mov [rdi+16],rcx
+    mov rcx,[rdx+tcb.exit]
+    mov [rdi+24],rcx
+    add rdi,32
+    inc rax
+.next:
+    mov rdx,[rdx+tcb.next]
+    cmp rdx,kt_boot
+    jne .loop
+.done:
+    popfq
+    ret
+
 scheduler_interrupt:
     mov rax,rdi
-    mov ecx,[sched_current]
-    mov [kt_frame+rcx*8],rdi
+    mov rcx,[sched_current]
+    mov [rcx+tcb.frame],rdi
     cmp esi,32
     je .tick
     cmp esi,0x81
@@ -317,96 +439,93 @@ scheduler_interrupt:
     cmp esi,44
     jne .return
 .input:
-    cmp byte [kt_state],KT_INPUT
+    cmp byte [kt_boot+tcb.state],KT_INPUT
     jne .return
-    mov byte [kt_state],KT_READY
-    cmp ecx,1                  ; preempt idle only for input
+    mov byte [kt_boot+tcb.state],KT_READY
+    cmp rcx,[sched_idle_ptr]
     je .select
     ret
 .tick:
-    inc qword [kt_time+rcx*8]
-    xor edx,edx
+    inc qword [rcx+tcb.time]
+    mov edx,kt_boot
     mov r8,[ticks]
 .wake:
-    mov r9b,[kt_state+rdx]
+    mov r9b,[rdx+tcb.state]
     cmp r9b,KT_SLEEP
     je .deadline
     cmp r9b,KT_INPUT
     jne .next_wake
 .deadline:
     mov r9,r8
-    sub r9,[kt_wake+rdx*8]
+    sub r9,[rdx+tcb.wake]
     js .next_wake
-    mov byte [kt_state+rdx],KT_READY
+    mov byte [rdx+tcb.state],KT_READY
 .next_wake:
-    inc edx
-    cmp edx,KTHREAD_SLOTS
-    jb .wake
+    mov rdx,[rdx+tcb.next]
+    cmp rdx,kt_boot
+    jne .wake
     dec byte [sched_left]
     jnz .return
 .select:
-    cmp byte [kt_state+rcx],KT_RUNNING
+    cmp byte [rcx+tcb.state],KT_RUNNING
     jne .scan_ready
-    mov byte [kt_state+rcx],KT_READY
+    mov byte [rcx+tcb.state],KT_READY
 .scan_ready:
-    mov edx,ecx
-    mov r8d,KTHREAD_SLOTS
+    mov rdx,rcx
 .scan:
-    inc edx
-    and edx,KTHREAD_SLOTS-1
-    cmp edx,1
+    mov rdx,[rdx+tcb.next]
+    cmp rdx,[sched_idle_ptr]
     je .skip
-    cmp byte [kt_state+rdx],KT_READY
+    cmp byte [rdx+tcb.state],KT_READY
     je .chosen
 .skip:
-    dec r8d
-    jnz .scan
-    mov edx,1
+    cmp rcx,rdx
+    jne .scan
+    mov rdx,[sched_idle_ptr]
 .chosen:
-    mov byte [kt_state+rdx],KT_RUNNING
-    mov r8b,[kt_quantum+rdx]
+    mov byte [rdx+tcb.state],KT_RUNNING
+    mov r8b,[rdx+tcb.quantum]
     mov [sched_left],r8b
-    cmp edx,ecx
+    cmp rdx,rcx
     je .return
 %ifdef KERNEL_V05_TEST
-    call kernel_v05_trace       ; preserves selection state
+    call kernel_v05_trace
 %endif
-    shl ecx,9
-    fxsave64 [kt_fx+rcx]
-    mov ecx,edx
-    shl ecx,9
-    fxrstor64 [kt_fx+rcx]
-    mov [sched_current],edx
-    mov rcx,[kt_top+rdx*8]
+    fxsave64 [rcx+tcb.fx]
+    fxrstor64 [rdx+tcb.fx]
+    mov [sched_current],rdx
+    mov eax,ROOT_PT
+    mov r8,[rdx+tcb.process]
+    test r8,r8
+    jz .root
+    mov rax,[r8]                 ; process record starts with private CR3
+.root:
+    mov r8,cr3
+    cmp rax,r8
+    je .stack
+    mov cr3,rax
+.stack:
+    mov rcx,[rdx+tcb.top]
     mov [tss64+4],rcx
-    mov rax,[kt_frame+rdx*8]
+    mov rax,[rdx+tcb.frame]
 .return:
     ret
 
-msg_sched db 'Scheduler: preemptive PIT, single CPU, kernel threads',0
-msg_bad_thread db 'Invalid kernel thread exit',0
-%ifdef KERNEL_V05_TEST
-%include "tests/kernel_v05_probe.asm"
-%endif
-
-; Pause a READY kernel worker or the caller itself. Already waiting/sleeping
-; threads are rejected instead of losing their underlying wait reason.
-; RDI=TID, EAX=1 on success. A suspended thread cannot run until resumed.
 kthread_suspend:
     pushfq
     cli
-    call kt_lookup
-    cmp eax,2
-    jl .no
-    cmp byte [kt_state+rax],KT_READY
+    call kt_worker
+    test rax,rax
+    jz .no
+    cmp byte [rax+tcb.state],KT_READY
     je .park
-    cmp eax,[sched_current]
+    cmp rax,[sched_current]
     jne .no
-    cmp byte [kt_state+rax],KT_RUNNING
+    cmp byte [rax+tcb.state],KT_RUNNING
     jne .no
 .park:
-    mov byte [kt_state+rax],KT_PAUSED
-    cmp eax,[sched_current]
+    mov byte [rax+tcb.state],KT_PAUSED
+    cmp rax,[sched_current]
     jne .ok
     int 0x81
 .ok:
@@ -420,12 +539,12 @@ kthread_suspend:
 kthread_resume:
     pushfq
     cli
-    call kt_lookup
-    cmp eax,2
-    jl .no
-    cmp byte [kt_state+rax],KT_PAUSED
+    call kt_worker
+    test rax,rax
+    jz .no
+    cmp byte [rax+tcb.state],KT_PAUSED
     jne .no
-    mov byte [kt_state+rax],KT_READY
+    mov byte [rax+tcb.state],KT_READY
     mov eax,1
     popfq
     ret
@@ -433,3 +552,24 @@ kthread_resume:
     xor eax,eax
     popfq
     ret
+
+msg_sched db 'Scheduler: preemptive PIT, single CPU, dynamic kernel threads',0
+msg_bad_thread db 'Invalid kernel thread exit',0
+%include "kernel/sync.asm"
+%include "kernel/user.asm"
+%ifdef KERNEL_V05_TEST
+%include "tests/kernel_v05_probe.asm"
+%endif
+%ifdef KERNEL_P2_TEST
+%include "tests/kernel_p2_probe.asm"
+%endif
+
+%ifdef KPROCESS_P2_TEST
+%include "tests/process_p2_probe.asm"
+%endif
+
+%include "kernel/topology_p3.asm"
+
+%ifdef KERNEL_P3_TEST
+%include "tests/kernel_p3_probe.asm"
+%endif

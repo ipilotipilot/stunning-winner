@@ -1,0 +1,5 @@
+myos PASS desktop, applications, restart and halt
+myos PASS low RAM, write errors, metadata recovery and checksums
+myos PASS original V0.2 and V0.3 data, IDE migration and backup safety
+myos PASS scrolling, dynamic documents, name and capacity limits
+myos PASS 320 application open/close pairs

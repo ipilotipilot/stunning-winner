@@ -1,40 +1,61 @@
 ; Even/odd filled paths. EAX/EBX: logical position; ESI: unsigned-byte
 ; [width,height,point-count,x0,y0,...]; EDI: base palette foreground.
-; Coordinates are transformed before coverage is computed. Two scanlines
-; with two horizontal samples each produce four physical samples per pixel.
-; No bitmap of the shape exists. Drawing is clipped to the canvas. All
-; current paths fit 36 logical units (72 pixels at the largest UI scale).
+; Geometry is transformed into physical sixteenths before coverage.
+; Even rows/samples see boundaries at 4 and 12 within each pixel.
 vector_path:
     pusha
     mov r10d,4
     jmp vector_common
 vector_glyph_path:
     pusha
-    mov r10d,1                    ; vertices already use quarter units
+    mov r10d,1                  ; vertices are quarter logical units
 vector_common:
-    sub rsp,288
-    mov rbp,rsp
-    mov r12,rsi
-    mov r15d,[ui_scale]
+    mov r15d,[ui_scale]         ; quarter-logical scale: 4..8
     add eax,[origin_x]
     add ebx,[origin_y]
     imul eax,r15d
     imul ebx,r15d
-    mov [rbp],eax                 ; physical left, top
+    shl eax,2
+    shl ebx,2
+    jmp vector_raster
+; Hotspot in physical pixels regardless of canvas pan or UI origin.
+vector_cursor_path:
+    pusha
+    mov r15d,[ui_scale]
+    mov r10d,4
+    shl eax,4
+    shl ebx,4
+vector_raster:
+    sub rsp,320
+    mov rbp,rsp
+    mov r12,rsi
+    mov ecx,eax
+    and ecx,15
+    mov [rbp+296],ecx
+    mov edx,ebx
+    and edx,15
+    mov [rbp+300],edx
+    sar eax,4
+    sar ebx,4
+    mov [rbp],eax
     mov [rbp+4],ebx
     movzx eax,byte [r12]
     imul eax,r15d
-    cmp eax,72
+    lea eax,[rcx+rax*4+15]
+    shr eax,4
+    cmp eax,76
     ja .end
-    mov [rbp+8],eax               ; width in pixels
+    mov [rbp+8],eax
     movzx eax,byte [r12+1]
     imul eax,r15d
+    lea eax,[rdx+rax*4+15]
+    shr eax,4
     mov [rbp+12],eax
     mov [rbp+16],edi
     movzx eax,byte [r12+2]
     mov [rbp+24],eax
     add r12,3
-    imul r15d,r10d                ; input vertex -> physical quarter pixels
+    imul r15d,r10d
     xor r13d,r13d
 .row:
     mov eax,[rbp+4]
@@ -48,10 +69,11 @@ vector_common:
     mov ecx,[rbp+8]
     xor eax,eax
     rep stosb
-    lea eax,[r13*4+1]
+    lea eax,[r13*8+2]
+    add eax,eax
     mov [rbp+20],eax              ; first sample row
     call .scan
-    add dword [rbp+20],2
+    add dword [rbp+20],8
     call .scan
     xor r14d,r14d
 .column:
@@ -72,7 +94,9 @@ vector_common:
     imul esi,edi,22
     add esi,edx
     lea esi,[rsi+rsi*2]
-    movzx edi,byte [coverage_mix+rsi+rcx-1]
+    mov edx,[active_coverage]
+    add edx,esi
+    movzx edi,byte [rdx+rcx-1]
     jmp .paint
 .partial:                         ; shared subpixel at intersecting shapes
     cmp ecx,2
@@ -88,7 +112,7 @@ vector_common:
     cmp r13d,[rbp+12]
     jb .row
 .end:
-    add rsp,288
+    add rsp,320
     popa
     ret
 
@@ -112,6 +136,10 @@ vector_common:
     imul r9d,r15d
     imul r10d,r15d
     imul ecx,r15d
+    add r8d,[rbp+296]
+    add r10d,[rbp+296]
+    add r9d,[rbp+300]
+    add ecx,[rbp+300]
     cmp r9d,ecx
     jbe .ordered
     xchg r9d,ecx
@@ -128,12 +156,15 @@ vector_common:
     imul eax,r10d
     imul r8d,ecx
     add eax,r8d                   ; intersection = eax / dy
-    ; First j with 1+2j >= intersection:
-    ; ceil((eax-dy)/(2dy)) = floor((eax+dy-1)/(2dy)).
-    lea eax,[rax+rcx-1]
-    add ecx,ecx
+    ; First j with 4+8j >= intersection: floor((num+4dy-1)/(8dy)).
+    lea eax,[rax+rcx*4-1]
+    shl ecx,3
     xor edx,edx
     div ecx
+    mov ecx,[rbp+8]
+    add ecx,ecx
+    cmp eax,ecx
+    jae .cont
     xor byte [rbp+rax+120],1
 .cont:
     mov rsi,rdi
@@ -176,6 +207,16 @@ PATH v_lamp,12,12, 4,0,8,0,11,2,12,5,12,7,11,10,8,12,4,12,1,10,0,7,0,5,1,2
 PATH v_cross,12,12, 3,4,4,3,6,5,8,3,9,4,7,6,9,8,8,9,6,7,4,9,3,8,5,6
 PATH v_dash,12,12, 3,5,9,5,9,7,3,7
 
+PATH v_round_tl,8,8, 0,8, 1,4, 3,2, 5,1, 8,0, 8,8
+PATH v_round_tr,8,8, 0,0, 3,1, 5,2, 7,4, 8,8, 0,8
+PATH v_round_br,8,8, 8,0, 7,4, 5,6, 3,7, 0,8, 0,0
+PATH v_round_bl,8,8, 8,8, 5,7, 3,6, 1,4, 0,0, 8,0
+PATH v_resize,10,10, 0,8, 8,0, 9,1, 1,9
+; Two layered contours. The first point starts at the physical hotspot.
+PATH cursor_outer,13,18, 0,0, 0,15, 4,11, 7,17, 10,15, 7,10, 13,10
+PATH cursor_inner,13,18, 1,2, 1,12, 4,9, 7,15, 8,14, 5,9, 10,9
+
+active_coverage dd coverage_mix
 ; Palette indices for 1/4, 1/2, 3/4 coverage of each base-color pair.
 coverage_mix:
     db 0,0,0,84,83,82,96,95,94,52,53,54,4,8,8,40,4,4,19,71,70,111,110,109,8,0,0,9,4,8,61,62,63,40,66,4,44,11,66,18,53,54,75,74,51,105,101,94,16,4,8,29,28,4,64,65,66,69,68,67,49,50,51,55,56,57

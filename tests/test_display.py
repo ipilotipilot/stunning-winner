@@ -58,36 +58,68 @@ def rejection(mode, bar):
     return None
 
 
-def assets():
-    video = (ROOT / "graphics/video.asm").read_text(encoding="utf-8")
-    declarations = video.split("palette:")[1].split("palette_end:")[0]
-    rgb = bytes(map(int, re.findall(r"\d+", re.sub(r";[^\n]*", "", declarations))))
-    sprite = re.findall(r"'([.Xo]{12})'", video.split("cursor_shape:")[1])
-    assert len(rgb) % 3 == 0 and len(sprite) == 16
-    return list(zip(rgb[0::3], rgb[1::3], rgb[2::3])), sprite
+def table_bytes(text, start, end):
+    declarations = text.split("\n"+start+":")[1].split(end+":")[0]
+    return bytes(map(int, re.findall(r"\d+", "\n".join(line.split(";")[0] for line in declarations.splitlines() if line.strip().startswith("db ")))))
 
 
-COLORS, SPRITE = assets()
+def rgb_triples(data):
+    assert len(data) % 3 == 0
+    return list(zip(data[0::3], data[1::3], data[2::3]))
 
 
-def native_color(mode, index):
+VIDEO = (ROOT / "graphics/video.asm").read_text(encoding="utf-8")
+PATHS = (ROOT / "graphics/path.asm").read_text(encoding="utf-8")
+DARK = (ROOT / "graphics/dark_palette.asm").read_text(encoding="utf-8")
+COLORS = rgb_triples(table_bytes(VIDEO, "palette", "palette_end"))
+DARK_COLORS = rgb_triples(table_bytes(DARK, "dark_palette", "dark_palette_end"))
+LIGHT_MIX = table_bytes(PATHS, "coverage_mix", "impossible_end")
+DARK_MIX = table_bytes(DARK, "dark_coverage", "impossible_end")
+assert len(LIGHT_MIX) == len(DARK_MIX) == 22*22*3
+
+# Shapes checked independently of the assembly scanline implementation.
+CURSOR = (
+    (0, [(0,0), (0,15), (4,11), (7,17), (10,15), (7,10), (13,10)]),
+    (1, [(1,2), (1,12), (4,9), (7,15), (8,14), (5,9), (10,9)]),
+)
+
+
+def inside(points, x, y):
+    odd = False
+    for (a,b),(c,d) in zip(points,points[1:]+points[:1]):
+        if d < b:
+            a,b,c,d = c,d,a,b
+        if b <= y < d and (x-a)*(d-b) < (y-b)*(c-a):
+            odd = not odd
+    return odd
+
+
+def native_color(mode, index, colors=COLORS):
     if mode["bits"] == 8:
         return bytes([index])
     value = 0
-    for channel, component in zip(("red", "green", "blue"), COLORS[index]):
+    for channel, component in zip(("red", "green", "blue"), colors[index]):
         mask = mode[channel]
         value |= (component >> (8 - (mask & 255))) << (mask >> 8)
     return value.to_bytes((mode["bits"] + 7) // 8, "little")
 
 
-def visible_area(shadow, w, h, mouse):
-    """Compose the cursor in the shadow copy and crop only small panned modes."""
+def visible_area(shadow, w, h, mouse, scale=4, dark=False):
+    """Independently rasterize two physical cursor outlines and crop pan modes."""
     mx, my = mouse
     fw, fh = max(w, 640), max(h, 480)
-    for dy, row in enumerate(SPRITE):
-        for dx, dot in enumerate(row):
-            if dot != "." and mx+dx < fw and my+dy < fh:
-                shadow[(my + dy) * fw + mx + dx] = int(dot == "X")
+    palette = DARK_MIX if dark else LIGHT_MIX
+    for fg, outline in CURSOR:
+        pts = [(a*scale*4, b*scale*4) for a,b in outline]
+        for j in range(min(fh-my,(18*scale+3)//4)):
+            for i in range(min(fw-mx,(13*scale+3)//4)):
+                n = sum(inside(pts,16*i+x,16*j+y) for x in (4,12) for y in (4,12))
+                loc = (my+j)*fw+mx+i
+                bg = shadow[loc]
+                if n == 4 or (n >= 2 and bg >= 22):
+                    shadow[loc] = fg
+                elif n and bg < 22:
+                    shadow[loc] = palette[(fg*22+bg)*3+n-1]
     if w == fw and h == fh:
         return shadow
     x0 = min(fw-w, max(mx-w//2, 0))
@@ -95,7 +127,7 @@ def visible_area(shadow, w, h, mouse):
     return b"".join(shadow[y*fw + x0:y*fw + x0 + w] for y in range(y0, y0+h))
 
 
-def compare(vm, mode, vram, guard=None):
+def compare(vm, mode, vram, guard=None, scale=4, dark=False):
     """Compare every active framebuffer byte, including the moved cursor."""
     w, h, pitch, bits = (mode[k] for k in ("width", "height", "pitch", "bits"))
     guard_size = len(guard) if guard is not None else 0
@@ -108,9 +140,10 @@ def compare(vm, mode, vram, guard=None):
         vm.qmp("cont")
     if guard is not None:
         assert rendered[pitch * h:] == guard, ("overrun", mode)
-    view = visible_area(shadow, w, h, vm.mouse)
-    assert len(view) == w*h and max(view) < len(COLORS)
-    pixels = [native_color(mode, i) for i in range(len(COLORS))]
+    view = visible_area(shadow, w, h, vm.mouse, scale, dark)
+    colors = DARK_COLORS if dark else COLORS
+    assert len(view) == w*h and max(view) < len(colors)
+    pixels = [native_color(mode, i, colors) for i in range(len(colors))]
     stride = (bits+7)//8
     assert pitch >= w * stride
     for plane in range(stride):
@@ -134,7 +167,7 @@ def compare(vm, mode, vram, guard=None):
         assert screen.readline().strip() == b"255"
         rgb = screen.read()
     assert len(rgb) == w*h*3
-    for index, expected in enumerate(COLORS):
+    for index, expected in enumerate(colors):
         pos = view.find(bytes([index]))
         if pos >= 0:
             actual = rgb[3*pos:3*pos+3]

@@ -1,0 +1,1 @@
+47115e5eea5773fee99af1a07d3d2c3a229714cc3c367d61aff9f8d24e47be8d  build/myos.img

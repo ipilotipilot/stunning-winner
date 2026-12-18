@@ -1,0 +1,13 @@
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+MYOS_EXT4: 47/2048 files (0.0% non-contiguous), 569/8192 blocks
+../p3-storage-images/ext4.img: LABEL="MYOS_EXT4" UUID="9f371971-074a-45f3-a0e8-2bfad384a2f5" VERSION="1.0" FSBLOCKSIZE="1024" BLOCK_SIZE="1024" FSLASTBLOCK="8192" FSSIZE="8388608" TYPE="ext4" USAGE="filesystem"
+../p3-storage-images/ntfs.img: LABEL="MYOS_NTFS" FSBLOCKSIZE="4096" BLOCK_SIZE="512" FSSIZE="8388096" UUID="4D0D20CD3A331DF4" TYPE="ntfs" USAGE="filesystem"
+MyOS volume fixture: Preview 3
+ntfs-read-only-probe-exit=0
+ee9b6eb693bbe5ab4373009caa8dac5e22327f637454646234e65822ec07bf0c  ../p3-storage-images/ext4.img
+8323896ba5964d92b814db1afd15bb92be652d0f84c89bf721a75b783bc00d2d  ../p3-storage-images/ntfs.img
