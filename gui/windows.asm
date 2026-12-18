@@ -71,6 +71,7 @@ layout:
     jnz .next
     mov byte [dragging],NONE
     mov byte [menu_open],0
+    mov byte [p4_source_menu],0
     mov byte [redraw],1
     ret
 
@@ -116,6 +117,7 @@ toggle_scale:
     cmp ebx,4
     je .unavailable
 .changed:
+    call dp_save
     LOG msg_scale
     jmp layout
 .unavailable:
@@ -124,6 +126,7 @@ toggle_scale:
 
 toggle_theme:
     xor byte [dark_mode],1
+    call dp_save
     call video_palette
     mov byte [redraw],1
     cmp byte [dark_mode],0
@@ -319,10 +322,17 @@ draw_window:
     ret
 
 handle_key:
+    mov byte [p4_motion_only],0
     cmp ah, 0x86
     je display_safe
     cmp byte [previewing], 0
     jne preview_key
+    cmp byte [p4_source_menu],0
+    je .no_sources
+    mov byte [p4_source_menu],0
+    cmp al,27
+    je no_action
+.no_sources:
     cmp ah,0x85
     je toggle_scale
     cmp ah, 0x44               ; F10 — меню.
@@ -419,6 +429,23 @@ handle_click:
     mov ebx, [mouse_y]
     cmp byte [previewing], 0
     jne preview_click
+    cmp byte [p4_source_menu],0
+    je .normal
+    push rax
+    push rbx
+    call p4_source_pick
+    pop rbx
+    pop rax
+    jc .miss
+    ; A second click on the indicator closes it instead of reopening it.
+    cmp ebx,27
+    jae .normal
+    mov ecx,eax
+    sub ecx,[extra_x]
+    sub ecx,530
+    cmp ecx,41
+    jb .miss
+.normal:
     cmp ebx, 27
     jae .popup
     cmp eax, 88
@@ -431,7 +458,7 @@ handle_click:
     cmp eax, 530
     jb open_settings
     cmp eax, 571
-    jb toggle_language
+    jb p4_source_toggle
     ret
 .popup:
     cmp byte [menu_open], 0
@@ -555,6 +582,7 @@ handle_click:
 
 drag_window:
     movzx esi, byte [dragging]
+    call p4_drag_mark
     cmp byte [is_resizing],0
     jne resize_window
     mov eax, [mouse_x]

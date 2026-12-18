@@ -15,7 +15,12 @@
 %define UMAIL_N 72
 %define UMAIL 80
 %define UMAIL_MAX 64
-%define USIZE (UMAIL+UMAIL_MAX)
+; Private token: the guest cannot write the principal or mint any rights.
+%define UTOKEN_UID (UMAIL+UMAIL_MAX)
+%define UTOKEN_GID (UTOKEN_UID+4)
+%define UTOKEN_CAPS (UTOKEN_GID+4)
+%define UCAP_IPC 1
+%define USIZE (UTOKEN_CAPS+8)
 %define UIDS_SIZE 32
 align 8
 p2_native_demo:
@@ -103,6 +108,9 @@ kprocess_create:
     mov ecx,USIZE/8
     xor eax,eax
     rep stosq
+    mov dword [rbx+UTOKEN_UID],65534
+    mov dword [rbx+UTOKEN_GID],65534
+    ; A standalone guest starts with zero discretionary IPC capabilities.
     xor r14d,r14d
 .pages:
     call pmm_table               ; bounded direct map for these six frames
@@ -180,12 +188,24 @@ kprocess_destroy:
     mov rdi,[rbx+r12*8]
     test rdi,rdi
     jz .skip
+    ; All six frames came from pmm_table and have a writable supervisor
+    ; direct alias. The process is not running. Scrub page tables, private
+    ; stack and image before returning the frames to the allocator.
+    push rdi
+    xor eax,eax
+    mov ecx,4096/8
+    rep stosq
+    pop rdi
     call pmm_release
     test eax,eax
     jz memory_failed
 .skip:
     test r12d,r12d
     jnz .next
+    mov rdi,rbx
+    xor eax,eax
+    mov ecx,USIZE/8
+    rep stosq                    ; erase mailbox, credentials and endpoint IDs
     mov rdi,rbx
     call kfree
     pop r12
@@ -253,6 +273,8 @@ kprocess_syscall:
     je p3_sys_recv
     cmp rax,8
     je p3_sys_peer
+    cmp rax,9
+    je p4_sys_restrict
     mov rax,-38
     jmp .store
 .version:

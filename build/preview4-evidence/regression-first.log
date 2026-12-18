@@ -1,0 +1,119 @@
+commands PASS shell
+myos PASS desktop, applications, restart and halt
+commands PASS files
+commands PASS text, clipboard, UTF-8 and pipelines
+myos PASS low RAM, write errors, metadata recovery and checksums
+display PASS 75 linear modes, full pixels, DAC/RGB, cursor, guard bytes, F12, Esc, timeout
+memory PASS early exception TEST_PM_FAULT
+memory PASS early exception TEST_LM_FAULT
+memory PASS UD
+commands PASS system information and filesystem checks
+memory PASS PF
+memory PASS RO
+memory PASS NX
+memory PASS CORRUPT
+memory PASS HEAP
+memory PASS NX detection
+commands PASS boundary cases, completion and history search
+commands PASS all 144 registered names
+integration Display test
+1024x768  24 bpp
+P4 display preferences saved
+Display confirmed
+1024x768  24 bpp
+P4 display preferences saved
+Display restored
+640x480  8 bpp
+os> open "Мой файл.txt"
+Text Editor
+ED opened
+ED copied
+Terminal
+os> pbpaste > clip.txt
+os> printf draft | pbcopy
+Text Editor
+Terminal
+os> Set-Content "Мой файл.txt" newer
+Text Editor
+ED error
+File changed or removed. Use Save As to keep your text.
+ED saved
+Terminal
+os> halt
+MyOS halted. You can close the virtual machine.
+
+Traceback (most recent call last):
+  File "<project>/tests/test_integration.py", line 194, in <module>
+    run()
+  File "<project>/tests/test_integration.py", line 188, in run
+    check_quick_start()
+  File "<project>/tests/test_integration.py", line 82, in check_quick_start
+    assert inspect_image(vm.disk.read_bytes()).entries == {
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+storage PASS original V0.2 data, migration, target collision and guest remount
+storage PASS original V0.3 data, migration, target collision and guest remount
+myos ED saved
+Terminal
+os> reboot
+Restarting MyOS
+MyOS V0.4
+x86-64 Long Mode EFER=0000000000000D00
+E820 entries=0000000000000007
+VBE modes=000000000000005D
+x86-64 Long Mode / QEMU Virtual CPU version 2.5+
+CPU: LM PAE MMX SSE SSE2 SSE3 NX
+RAM: 7679 KiB usable
+Kernel: 109042 bytes
+Free pages=0000000000000674
+Reserved end=0000000000169000
+Memory and interrupts OK
+MyFS3 mounted
+PS/2 ready
+DISPI modes=000000000000004B
+Scheduler: preemptive PIT, single CPU, dynamic kernel threads
+Desktop ready
+Terminal
+os> cat "/Документы/План дня.txt"
+Заметка V0.3 + V0.4
+os> fsck
+MyFS3: OK
+
+Traceback (most recent call last):
+  File "<project>/tests/test_myos.py", line 541, in <module>
+    run(parser.parse_args().soak)
+  File "<project>/tests/test_myos.py", line 524, in run
+    check_upgrade_v03(work, metrics)
+  File "<project>/tests/test_myos.py", line 389, in check_upgrade_v03
+    assert read_files(vm.disk) == {path: (original_text + " + V0.4").encode()}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 4, 'boot_seconds': 0.263, 'e820_usable_bytes': 3668992, 'managed_bytes': 2584576, 'managed_in_use': 376832, 'free_bytes': 2207744, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 827392, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+storage PASS 256 entries, 16-bit IDs, no slots, reuse and Cyrillic paths
+storage PASS full-volume file, no-space rollback and full CRC scan
+ram PASS {'memory_mib': 8, 'boot_seconds': 0.276, 'e820_usable_bytes': 7863296, 'managed_bytes': 6778880, 'managed_in_use': 376832, 'free_bytes': 6402048, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 827392, 'high_physical_address': None}
+storage PASS large binary stream, unaligned append and recursive copy
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+storage PASS 131073-byte save, bounded read, rejection of short buffer and replacement
+storage PASS 255-byte path, malformed UTF-8, growth rollback and invalidated stream
+storage PASS interrupted metadata commit and previous generation recovery
+ram PASS {'memory_mib': 16, 'boot_seconds': 0.408, 'e820_usable_bytes': 16251904, 'managed_bytes': 15167488, 'managed_in_use': 376832, 'free_bytes': 14790656, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 827392, 'high_physical_address': None}
+storage PASS damaged data rejected by fs_check, fs_read and host checker
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 32, 'boot_seconds': 0.368, 'e820_usable_bytes': 33029120, 'managed_bytes': 31944704, 'managed_in_use': 376832, 'free_bytes': 31567872, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 827392, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 64, 'boot_seconds': 0.387, 'e820_usable_bytes': 66583552, 'managed_bytes': 65499136, 'managed_in_use': 376832, 'free_bytes': 65122304, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 4096, 'kernel_and_runtime_bytes': 827392, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 256, 'boot_seconds': 0.31, 'e820_usable_bytes': 267910144, 'managed_bytes': 266813440, 'managed_in_use': 376832, 'free_bytes': 266436608, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 16384, 'kernel_and_runtime_bytes': 839680, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 1024, 'boot_seconds': 0.447, 'e820_usable_bytes': 1073216512, 'managed_bytes': 1072070656, 'managed_in_use': 376832, 'free_bytes': 1071693824, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 65536, 'kernel_and_runtime_bytes': 888832, 'high_physical_address': None}
+ram PASS Long Mode CS64 A20 E820 {'CR0': 2147549235, 'CR3': 327680, 'CR4': 1568, 'EFER': 3328}
+ram PASS {'memory_mib': 5120, 'boot_seconds': 1.137, 'e820_usable_bytes': 5368183808, 'managed_bytes': 5366710272, 'managed_in_use': 376832, 'free_bytes': 5366333440, 'kernel_reserved_bytes': 425984, 'bitmap_bytes': 393216, 'kernel_and_runtime_bytes': 1216512, 'high_physical_address': 4294971392}
+boot PASS Long Mode CS64 A20 E820 {'CR0': 2147549201, 'CR3': 327680, 'CR4': 32, 'EFER': 3328}
+boot PASS CPU rejection and corrupted kernel
+storage PASS 1024 create/remove cycles, verified metadata generation and full space recovery
+commands PASS per-name help and invalid arity
+commands PASS stream limits, binary data and failed redirections
+Test failure. See build/verification.json

@@ -1,0 +1,8 @@
+PASS NTFS-3G oracle matches; native resident/empty + nonresident multi-cluster, stat/list, signatures, missing/nested refusal; byte-identical disk
+PASS gpt partition-relative NTFS bytes, unchanged SHA-256
+PASS mbr partition-relative NTFS bytes, unchanged SHA-256
+PASS refused dirty; system FS OK, unchanged disk
+PASS refused mft-usa; system FS OK, unchanged disk
+PASS refused idx-usa; system FS OK, unchanged disk
+PASS refused file-usa; system FS OK, unchanged disk
+PASS refused file-run-outside; system FS OK, unchanged disk

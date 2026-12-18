@@ -67,6 +67,23 @@ fill_rect:
     imul ebx,r8d
     shr ebx,2
     sub edx,ebx
+    cmp byte [p4_clip],0
+    je .clipped
+    add ecx,eax
+    cmp ecx,[p4_right]
+    cmova ecx,[p4_right]
+    cmp eax,[p4_left]
+    cmovb eax,[p4_left]
+    sub ecx,eax
+    jbe .done
+    add edx,ebx
+    cmp edx,[p4_bottom]
+    cmova edx,[p4_bottom]
+    cmp ebx,[p4_top]
+    cmovb ebx,[p4_top]
+    sub edx,ebx
+    jbe .done
+.clipped:
     imul ebx,[canvas_w]
     add ebx,eax
     add ebx,FRAME

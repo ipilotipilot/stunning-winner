@@ -1,6 +1,7 @@
 ; В списке только режимы, прошедшие проверку драйвера.
 %define MODE_ROWS 9
 settings_open:
+    mov byte [p4_settings_page],0
     mov eax, [current_mode]
     jmp settings_select
 
@@ -47,11 +48,14 @@ mode_format:
     ret
 
 settings_draw:
+    cmp byte [p4_settings_page],1
+    je p4_input_draw
     RECT 0, 0, 480, 304, C_PAPER
     UI_TEXT 14, 11, mode_now, C_MUTED
     mov eax, [current_mode]
     call mode_format
     UI_TEXT 102, 11, mode_text, C_INK
+    BUTTON 233, 5, 96, p4_recommended
     BUTTON 340, 5, 126, mode_reset
     RECT 12, 34, 388, 181, C_WHITE
     xor ebp, ebp
@@ -109,22 +113,20 @@ settings_draw:
     mov ebx,266
     mov ecx,156
     call draw_button
-    mov esi, lang_en
-    cmp byte [russian], 0
-    je .lang
-    mov esi, lang_ru
-.lang:
-    mov eax, 362
-    mov ebx, 266
-    mov ecx, 104
-    call draw_button
+    BUTTON 354,266,118,p4_k_title
     ret
 
 settings_click:
+    cmp byte [p4_settings_page],1
+    je p4_input_click
     cmp ebx, 31
     jae .list
     cmp eax, 340
     jae display_safe
+    cmp eax,233
+    jb .done
+    cmp eax,329
+    jb p4_recommend
     ret
 .list:
     cmp ebx, 34
@@ -159,8 +161,8 @@ settings_click:
     jb .done
     cmp eax,348
     jb toggle_scale
-    cmp eax,362
-    jae toggle_language
+    cmp eax,354
+    jae p4_open_input_settings
     ret
 .test:
     cmp eax,362
@@ -171,6 +173,10 @@ settings_click:
     ret
 
 settings_key:
+    cmp byte [p4_settings_page],1
+    je p4_input_key
+    cmp ah,0x25
+    je p4_open_input_settings
     cmp al, 't'
     je toggle_theme
     cmp al, 13
@@ -222,10 +228,10 @@ display_preview:
     call video_set
     jc display_undo
     mov eax, [seconds]
-    add eax, 10
+    add eax, 15
     mov [mode_deadline], eax
     mov byte [previewing], 1
-    mov byte [preview_time], 10
+    mov byte [preview_time], 15
     LOG msg_test
     jmp log_mode
 display_undo:
@@ -240,9 +246,11 @@ display_safe:
     mov eax, [safe_mode]
     call video_set
     jc video_failed
+    call dp_save
     LOG msg_safe
     jmp display_finish
 display_keep:
+    call dp_save
     LOG msg_keep
 display_finish:
     call frame_commit
@@ -340,3 +348,7 @@ msg_test db 'Display test',0
 msg_undo db 'Display reverted',0
 msg_keep db 'Display confirmed',0
 msg_safe db 'Display restored',0
+
+%include "apps/display_prefs_p4.asm"
+
+%include "apps/input_panel_p4.asm"

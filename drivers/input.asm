@@ -4,6 +4,11 @@ bits 64
 ; for both IRQ1 and IRQ12, then acknowledges the PIC. No GUI calls in IRQs.
 %define PS2_TIMEOUT 16384
 %define PS2_MASK 255
+%define P4_INPUT_PREFS 1
+; A normal PS/2 packet is contiguous at the wire clock. 250 ms tolerates
+; IRQ latency; expires only a partial packet, never suppresses fresh input.
+%define PS2_GAP_TICKS ((TIMER_HZ + 3) / 4)
+%define KEV_LAYOUT 0x20000
 
 ; Wait for IBF to clear. CF reports timeouts and absent controller.
 ps2_write_ready:
@@ -109,6 +114,9 @@ ps2_send:
     ret
 
 input_init:
+%if STAGE >= 4
+    call input_load_prefs           ; desktop context, NOT in an IRQ
+%endif
     pushfq
     cli
     pusha
@@ -242,8 +250,16 @@ input_irq:
     call ps2_mouse_byte
     jmp .again
 .bad:
+    ; The status error belongs to the port identified by this status byte.
+    ; An AUX error cannot invalidate an E0 keyboard prefix, or vice versa.
+    test dl, 0x20
+    jz .bad_key
     mov byte [ps2_packet_n], 0
+    jmp .dropped
+.bad_key:
     mov byte [ps2_extended], 0
+    mov byte [ps2_pause], 0
+.dropped:
     inc dword [input_drops]
 .again:
     dec r10d
@@ -253,11 +269,23 @@ input_irq:
 
 ps2_mouse_byte:
     movzx esi, byte [ps2_packet_n]
+    mov ecx, [ticks]
     test esi, esi
-    jnz .store
+    jz .start
+    mov edx, ecx
+    sub edx, [ps2_mouse_tick]      ; unsigned elapsed; valid across wraparound
+    cmp edx, PS2_GAP_TICKS
+    jb .store
+    ; A stale header/X from a truncated packet must not consume the next
+    ; complete packet's header as a displacement. Re-evaluate this byte.
+    xor esi, esi
+    mov byte [ps2_packet_n], 0
+    inc dword [ps2_resyncs]
+.start:
     test al, 8                ; first byte has the sync bit set
     jz .done
 .store:
+    mov [ps2_mouse_tick], ecx
     mov [ps2_packet+rsi], al
     inc esi
     mov [ps2_packet_n], sil
@@ -303,6 +331,46 @@ ps2_scancode:
     mov byte [ps2_extended], 0
     mov dl, al
     and eax, 0x7f
+%if STAGE >= 4
+    test esi, esi
+    jz .space
+    cmp al, 0x5b
+    je .left_win
+    cmp al, 0x5c
+    je .right_win
+    jmp .not_space
+.left_win:
+    mov bl,1
+    jmp .win
+.right_win:
+    mov bl,2
+.win:
+    test dl,0x80
+    jnz .win_up
+    or [ps2_win],bl
+    ret
+.win_up:
+    not bl
+    and [ps2_win],bl
+    ret
+.space:
+    cmp al,0x39
+    jne .not_space
+    test dl,0x80
+    jnz .space_up
+    cmp byte [ps2_space_used],0
+    jne .done                      ; suppress typematic and trailing spaces
+    cmp byte [ps2_win],0
+    je .not_space
+    test byte [input_shortcuts],1
+    jz .not_space
+    mov byte [ps2_space_used],1
+    jmp .layout_event
+.space_up:
+    mov byte [ps2_space_used],0
+    ret
+.not_space:
+%endif
     cmp al, 0x1d
     je .ctrl
     cmp al, 0x38
@@ -340,10 +408,32 @@ ps2_scancode:
     test dl, 0x80
     jnz .release
     or [ps2_mod], bl
-    ret
+    jmp .chord
 .release:
     not bl
     and [ps2_mod], bl
+.chord:
+%if STAGE >= 4
+    ; Fires once per overlap; works in either make order and on either
+    ; side. A Ctrl+Alt+G host chord is not an alternate layout request.
+    mov cl,[ps2_mod]
+    test cl,3
+    jz .not_chord
+    test cl,0x28
+    jz .not_chord
+    cmp byte [ps2_alt_shift],0
+    jne .done
+    mov byte [ps2_alt_shift],1
+    test cl,0x14
+    jnz .done
+    test byte [input_shortcuts],2
+    jz .done
+.layout_event:
+    mov eax,KEV_LAYOUT
+    jmp .enqueue
+.not_chord:
+    mov byte [ps2_alt_shift],0
+%endif
     ret
 .ordinary:
     test dl, 0x80
@@ -352,14 +442,15 @@ ps2_scancode:
     jz .done
     cmp al, 0x58
     ja .done
+    shl esi, 16
+    or eax, esi
+    mov ah, [ps2_mod]
+.enqueue:
     mov ebx, [key_tail]
     lea ecx, [rbx+1]
     and ecx, PS2_MASK
     cmp ecx, [key_head]
     je ps2_overrun
-    shl esi, 16
-    or eax, esi
-    mov ah, [ps2_mod]
     mov [key_queue+rbx*4], eax
     mov [key_tail], ecx
 .done:
@@ -396,6 +487,24 @@ ps2_modifiers:
     ret
 
 %if STAGE >= 4
+; EAX raw signed delta, RDI independent axis remainder. Gain is in half
+; units. Signed division toward zero preserves slow, alternating motion.
+; Keep EDX (the status byte) intact; default 100% is the fast identity path.
+input_scaled_delta:
+    cmp byte [input_pointer_gain],2
+    je .end
+    push rdx
+    movzx ecx,byte [input_pointer_gain]
+    imul eax,ecx
+    add eax,[rdi]
+    cdq
+    mov ecx,2
+    idiv ecx
+    mov [rdi],edx
+    pop rdx
+.end:
+    ret
+
 ; Read one packet as a dword before advancing head. Coalesce movement
 ; until a button changes, preserving click and drag ordering.
 poll_mouse:
@@ -421,6 +530,8 @@ poll_mouse:
     jz .x
     sub eax, 256
 .x:
+    lea rdi,[input_xremain]
+    call input_scaled_delta
     add eax, [pointer_x]
     mov ecx, [canvas_w]
     dec ecx
@@ -442,6 +553,8 @@ poll_mouse:
     sub eax, 256
 .y:
     neg eax
+    lea rdi,[input_yremain]
+    call input_scaled_delta
     add eax, [pointer_y]
     mov ecx, [canvas_h]
     dec ecx
@@ -483,6 +596,8 @@ poll_key:
     inc ebx
     and ebx, PS2_MASK
     mov [key_head], ebx
+    test eax, KEV_LAYOUT
+    jnz toggle_language            ; ordered with ordinary queued keys
     mov dl, ah
     call ps2_modifiers
     movzx ebx, al
@@ -571,7 +686,31 @@ poll_key:
 toggle_language:
     xor byte [russian], 1
     mov byte [redraw], 1
-    ret
+    jmp input_save_prefs
+
+; 3=both, 1=Win+Space only, 2=Alt+Shift only. F7 always works.
+input_cycle_shortcuts:
+    inc byte [input_shortcuts]
+    cmp byte [input_shortcuts],4
+    jb .redraw
+    mov byte [input_shortcuts],1
+.redraw:
+    mov byte [redraw],1
+    jmp input_save_prefs
+
+; Cycle 50 / 100 / 150 percent; never inherit fractions from an old gain.
+input_cycle_pointer:
+    inc byte [input_pointer_gain]
+    cmp byte [input_pointer_gain],4
+    jb .apply
+    mov byte [input_pointer_gain],1
+.apply:
+    mov dword [input_xremain],0
+    mov dword [input_yremain],0
+    mov byte [redraw],1
+    jmp input_save_prefs
+
+%include "drivers/input_prefs_p4.asm"
 
 ; Tables indexed by set-1 scan code, including dummy slots for modifiers.
 ps2_normal:
@@ -621,6 +760,15 @@ msg_mouse_packet db 'PS/2 mouse=',0
 %endif
 
 russian db 0
+input_shortcuts db 3
+input_pointer_gain db 2
+input_xremain dd 0
+input_yremain dd 0
+ps2_win db 0
+ps2_alt_shift db 0
+ps2_space_used db 0
+ps2_mouse_tick dd 0
+ps2_resyncs dd 0
 key_mod db 0
 mouse_x dd 320
 mouse_y dd 240

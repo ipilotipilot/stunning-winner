@@ -48,15 +48,35 @@ p3_sys_identity:
     jz p3_sys_fault
     mov rcx,[r12+tcb.id]
     mov [rax],rcx
-    mov dword [rax+8],65534
-    mov dword [rax+12],65534
+    mov rcx,[r8+UTOKEN_UID]       ; packed (u32 uid, u32 primary gid)
+    mov [rax+8],rcx
     mov rcx,[r8+UPEER]
     mov [rax+16],rcx
-    test rcx,rcx
-    setnz dl
-    movzx edx,dl
-    mov [rax+24],rdx
+    mov rcx,[r8+UTOKEN_CAPS]
+    mov [rax+24],rcx
     mov eax,UIDS_SIZE
+    jmp kprocess_syscall.store
+
+; restrict(retained_mask): can only narrow the caller's current rights.
+; Changing to an empty mask clears pending incoming bytes and prevents
+; future sends in either direction. A datagram already delivered to the
+; other endpoint remains the receiver's property. Serialized by the UP
+; interrupt gate; a future SMP port must lock both endpoints consistently.
+p4_sys_restrict:
+    mov r8,[rcx+tcb.process]
+    mov rax,[rbp+72]
+    mov rdx,[r8+UTOKEN_CAPS]
+    not rdx
+    test rax,rdx
+    jnz p3_sys_perm
+    mov [r8+UTOKEN_CAPS],rax
+    test al,UCAP_IPC
+    jnz kprocess_syscall.store
+    mov qword [r8+UMAIL_N],0
+    lea rdi,[r8+UMAIL]
+    mov ecx,UMAIL_MAX/8
+    xor eax,eax
+    rep stosq
     jmp kprocess_syscall.store
 
 p3_sys_peer:
@@ -67,6 +87,8 @@ p3_sys_peer:
 ; Directed nonblocking mailbox: send(peer, ptr, len). 1..64 payload bytes.
 p3_sys_send:
     mov r12,[rcx+tcb.process]
+    test byte [r12+UTOKEN_CAPS],UCAP_IPC
+    jz p3_sys_perm
     mov r13,[rcx+tcb.id]
     mov rdi,[rbp+72]
     test rdi,rdi
@@ -83,6 +105,8 @@ p3_sys_send:
     jz p3_sys_closed
     cmp [r14+UPEER],r13
     jne p3_sys_perm
+    test byte [r14+UTOKEN_CAPS],UCAP_IPC
+    jz p3_sys_closed
     mov rcx,[rbp+88]
     test rcx,rcx
     jz p3_sys_size
@@ -107,6 +131,8 @@ p3_sys_send:
 ; deliverable even after the sender terminates; empty + closed returns EPIPE.
 p3_sys_recv:
     mov r8,[rcx+tcb.process]
+    test byte [r8+UTOKEN_CAPS],UCAP_IPC
+    jz p3_sys_perm
     mov rdi,[r8+UPEER]
     test rdi,rdi
     jz p3_sys_perm
@@ -132,6 +158,11 @@ p3_sys_recv:
     jz p3_sys_closed
     cmp byte [rax+tcb.state],KT_DEAD
     je p3_sys_closed
+    mov rdx,[rax+tcb.process]
+    test rdx,rdx
+    jz p3_sys_closed
+    test byte [rdx+UTOKEN_CAPS],UCAP_IPC
+    jz p3_sys_closed
 p3_sys_again:
     mov rax,-11
     jmp kprocess_syscall.store
@@ -174,10 +205,12 @@ kprocess_create_pair:
     call kt_lookup
     mov rax,[rax+tcb.process]
     mov [rax+UPEER],r12
+    mov qword [rax+UTOKEN_CAPS],UCAP_IPC
     mov rdi,r12
     call kt_lookup
     mov rax,[rax+tcb.process]
     mov [rax+UPEER],r13
+    mov qword [rax+UTOKEN_CAPS],UCAP_IPC
     mov rax,r12
     mov rdx,r13
     jmp .finish

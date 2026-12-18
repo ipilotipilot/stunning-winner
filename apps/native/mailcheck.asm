@@ -50,6 +50,7 @@ sender:
     call recv_msg
     cmp dword [rsp+32],'pong'
     jne failure
+    call restrict_self
     mov edi,71
     jmp done
 receiver:
@@ -71,8 +72,47 @@ receiver:
     jne failure
     mov rsi,pong
     call send_msg
+    call restrict_self
     mov edi,72
     jmp done
+; Both roles test their own kernel-issued token before reporting success.
+restrict_self:
+    mov eax,9
+    mov edi,1
+    int 0x80
+    cmp rax,1
+    jne failure
+    mov eax,9
+    xor edi,edi
+    int 0x80
+    test rax,rax
+    jne failure
+    mov eax,9
+    mov edi,1
+    int 0x80
+    cmp rax,-1                   ; dropped right cannot be restored
+    jne failure
+    mov eax,5
+    lea rdi,[rsp+8]
+    int 0x80
+    cmp eax,32
+    jne failure
+    cmp qword [rsp+32],0
+    jne failure
+    mov eax,6
+    mov rdi,r12
+    mov rsi,ping
+    mov edx,4
+    int 0x80
+    cmp rax,-1                   ; former endpoint is no longer authorized
+    jne failure
+    mov eax,7
+    lea rdi,[rsp+40]
+    mov esi,4
+    int 0x80
+    cmp rax,-1
+    jne failure
+    ret
 send_msg:
     mov eax,6
     mov rdi,r12

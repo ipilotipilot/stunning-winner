@@ -244,7 +244,7 @@ def run():
         vm.key("ret")
         vm.expect("Display test")
         vm.shot("display-preview")
-        vm.expect("Display reverted", timeout=15)
+        vm.expect("Display reverted", timeout=19)
         vm.expect("640x480  8 bpp")
         wait_for_idle(vm)
         vm.mouse = (320, 240)

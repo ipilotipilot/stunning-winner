@@ -3,6 +3,8 @@ render:
 %if STAGE >= 5
     call installer_boot_once
 %endif
+    call dp_restore_once
+    call p4_clip_begin
     call desktop
     xor ebp, ebp
 .windows:
@@ -20,6 +22,10 @@ render:
     je .present
     call draw_menu
 .present:
+    cmp byte [p4_source_menu],0
+    je .no_sources
+    call p4_source_draw
+.no_sources:
     cmp byte [previewing], 0
     je present
     call preview_draw
@@ -108,7 +114,7 @@ desktop:
     UI_TEXT 540, 7, language_english, C_MUTED
     cmp byte [russian], 0
     je .time
-    RECT 537, 4, 23, 18, C_BLUE
+    RECT 537, 4, 33, 18, C_BLUE
     UI_TEXT 540, 7, language_russian, C_ACCENT
 .time:
     UI_TEXT 584, 7, clock_text, C_INK
@@ -311,8 +317,8 @@ icon_colors db C_ACCENT,C_MINT,C_DARK,C_WAVE
 dock_names dd title_files,dock_editor,title_term,dock_about
 titles dd title_files,title_editor,title_term,title_about,title_settings
 title_settings db 'Settings',0
-language_english db 'EN',0
-language_russian db 'RU',0
+language_english db 'ENG',0
+language_russian db 'RUS',0
 shortcut_about db 'F4',0
 shortcut_settings db 'F5',0
 menu_x dd 6

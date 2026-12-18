@@ -1,0 +1,84 @@
+{
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "selected_ram_mib": 8,
+  "default_idle_sample_seconds": 2.0,
+  "clock": "host time, TCG, serial markers, private disposable disk",
+  "preview3": {
+    "runs": [
+      {
+        "boot_to_desktop_seconds": 0.201,
+        "about_serial_marker_upper_bound_seconds": 0.0376,
+        "idle_qemu_one_core_percent": 1.0,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 344064
+      },
+      {
+        "boot_to_desktop_seconds": 0.2151,
+        "about_serial_marker_upper_bound_seconds": 0.0357,
+        "idle_qemu_one_core_percent": 2.0,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 344064
+      },
+      {
+        "boot_to_desktop_seconds": 0.2258,
+        "about_serial_marker_upper_bound_seconds": 0.0359,
+        "idle_qemu_one_core_percent": 1.5,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 344064
+      }
+    ],
+    "medians": {
+      "boot_to_desktop_seconds": 0.2151,
+      "about_serial_marker_upper_bound_seconds": 0.0359,
+      "idle_qemu_one_core_percent": 1.5,
+      "managed_nonfree_pages": 92,
+      "heap_used_bytes": 618,
+      "kernel_reserved_bytes": 344064
+    },
+    "boot_and_about_at_4_mib": true,
+    "image_sha256": "b516ad02d3bafc2ab3725ffbd8e7d71da3677336e96f9d68322841fd1f776b53",
+    "system_image_bytes": 2097152
+  },
+  "preview4": {
+    "runs": [
+      {
+        "boot_to_desktop_seconds": 0.212,
+        "about_serial_marker_upper_bound_seconds": 0.0359,
+        "idle_qemu_one_core_percent": 2.5,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 425984
+      },
+      {
+        "boot_to_desktop_seconds": 0.1838,
+        "about_serial_marker_upper_bound_seconds": 0.04,
+        "idle_qemu_one_core_percent": 1.0,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 425984
+      },
+      {
+        "boot_to_desktop_seconds": 0.1693,
+        "about_serial_marker_upper_bound_seconds": 0.0423,
+        "idle_qemu_one_core_percent": 2.0,
+        "managed_nonfree_pages": 92,
+        "heap_used_bytes": 618,
+        "kernel_reserved_bytes": 425984
+      }
+    ],
+    "medians": {
+      "boot_to_desktop_seconds": 0.1838,
+      "about_serial_marker_upper_bound_seconds": 0.04,
+      "idle_qemu_one_core_percent": 2.0,
+      "managed_nonfree_pages": 92,
+      "heap_used_bytes": 618,
+      "kernel_reserved_bytes": 425984
+    },
+    "boot_and_about_at_4_mib": true,
+    "image_sha256": "a1c97006a64c77ea763c0e68661bb2b1d954025849da2985337a1590c5a0a4db",
+    "system_image_bytes": 2097152
+  }
+}

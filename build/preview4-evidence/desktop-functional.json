@@ -1,0 +1,11 @@
+{
+  "picker": "double-click into directory, open selected, save new UTF-8 name, cancel and confirm overwrite with independent disk verification, parent/root navigation",
+  "compositor": "dirty drag matches full repaint pixel-for-pixel in both shadow and native scanout except independently ticking clock",
+  "preferences": {
+    "cold_boot": "1024x768x32 125%, dark; new QEMU process",
+    "rollback_wall_seconds": 14.73,
+    "F12": "safe 640x480, confirmed stale config removed"
+  },
+  "fonts": "palette coverage native scanouts; Latin and Cyrillic crops via integer-coordinate crop only, at 24/16 bpp; 32 bpp restored screenshot",
+  "collision": "unrelated file at settings path survives"
+}

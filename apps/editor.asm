@@ -174,6 +174,10 @@ editor_layout:
 
 editor_draw:
     call editor_layout
+    cmp byte [ed_mode],ED_OPEN
+    je p4_picker_draw
+    cmp byte [ed_mode],ED_SAVE_AS
+    je p4_picker_draw
     mov r8d, [ed_data]
     call editor_position
     RECT 0, 0, [client_w], [client_h], C_WHITE
@@ -441,6 +445,10 @@ editor_skip:
     ret
 
 editor_click:
+    cmp byte [ed_mode],ED_OPEN
+    je p4_picker_click
+    cmp byte [ed_mode],ED_SAVE_AS
+    je p4_picker_click
     mov r8d, [ed_data]
     cmp byte [ed_mode], 0
     je .normal
@@ -508,6 +516,10 @@ editor_input:
     mov dword [ed_error], 0
     cmp byte [ed_mode], 0
     je .normal
+    cmp byte [ed_mode],ED_OPEN
+    je p4_picker_key
+    cmp byte [ed_mode],ED_SAVE_AS
+    je p4_picker_key
     cmp al, 27
     je editor_cancel
     cmp byte [ed_mode], ED_CONFIRM
@@ -999,17 +1011,7 @@ editor_save_as:
     mov byte [ed_mode], ED_SAVE_AS
 
 editor_prompt:
-    mov byte [ed_input], 0
-    mov eax, [files_cwd]
-    mov [ed_base], eax
-    test eax, eax
-    jz .done
-    call fs_stat
-    jc editor_failure
-    mov eax, [rsi+48]
-    mov [ed_base_stamp], eax
-.done:
-    ret
+    jmp p4_picker_init
 
 editor_accept:
     cmp byte [ed_mode], ED_FIND
@@ -1038,7 +1040,7 @@ editor_accept:
     mov ecx, [ed_length]
     mov edi, [ed_data]
     call fs_save_new
-    jc editor_failure
+    jc p4_existing
     mov [ed_id], eax
     jmp editor_saved
 
@@ -1105,6 +1107,7 @@ editor_load:
     mov [ed_id], eax
     mov eax, [ed_requested_stamp]
     mov [ed_stamp], eax
+    call p4_remember_document_parent
     LOG ed_log_opened
     jmp editor_rewind
 .failed:
@@ -1154,6 +1157,7 @@ editor_saved:
     movzx eax, word [rsi+52]
     mov [ed_crc], eax
     mov byte [editor_dirty], 0
+    call p4_remember_document_parent
     LOG ed_log_saved
     jmp editor_cancel
 
@@ -1259,3 +1263,5 @@ ed_path         resb FS_PATH
 ed_input        resb FS_PATH
 ed_pattern      resb FS_PATH
 section .text
+
+%include "apps/file_picker_p4.asm"

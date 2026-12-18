@@ -1,0 +1,5 @@
+PASS stale partial/long idle, orphan, positive/negative 2-axis recovery; actual VGA position.
+PASS global left/right Win+Space/Alt+Shift, both make orders, typematic, correct translated text with no stray space, Terminal + Settings focus, state restored across reboot, F7 fallback.
+PASS 50% and 150% mouse gain from saved state; per-axis fractions, alternating directions and identity at default 100%.
+PASS individual shortcut masks, invalid/oversize prefs left untouched, no host files or OS disk modified.
+PASS 100 click/key sequences, 300 independent real VGA coordinate pairs, no axis lock (synthetic QMP, not SDL-host recapture).

@@ -1,0 +1,4 @@
+PASS large Unicode documents including two exact saved-settings assertions
+PASS adaptive windows and exact display settings on disk
+PASS 320 application open/close pairs
+PASS idle and editor/app soak 320 open-close pairs

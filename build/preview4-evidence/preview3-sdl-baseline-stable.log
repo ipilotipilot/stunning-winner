@@ -1,0 +1,10 @@
+SDL window: QEMU - Press Ctrl-Alt-G to exit grab Window 4194312
+  Position: 320,210 (screen: 0)
+  Geometry: 640x480
+PASS 25 SDL release/recapture cycles (XTEST, x/y/diagonal, VGA scanout)
+PASS 50 SDL release/recapture cycles (XTEST, x/y/diagonal, VGA scanout)
+PASS 75 SDL release/recapture cycles (XTEST, x/y/diagonal, VGA scanout)
+PASS 100 SDL release/recapture cycles (XTEST, x/y/diagonal, VGA scanout)
+SDL titles prove capture state: 'QEMU - Press Ctrl-Alt-G to exit grab' / 'QEMU'
+Xvfb: Warning: getifaddrs returns Operation not permitted
+Warning: getifaddrs returns Operation not permitted

@@ -1,0 +1,1 @@
+PASS BIOS desktop boots with 1, 2, 4, 8, 16 presented vCPUs (not a test of SMP)

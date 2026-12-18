@@ -27,6 +27,8 @@ vfs_list_user:
     je e3_list
     cmp byte [p3_kind],3
     je p3_ntfs_refuse
+    cmp byte [p3_kind],4
+    je nt_list
     cmp byte [rsi],0
     jne vfs_invalid
     xor ebp,ebp
@@ -43,6 +45,8 @@ vfs_open_user:
     je e3_open_file
     cmp byte [p3_kind],3
     je p3_ntfs_fail
+    cmp byte [p3_kind],4
+    je nt_open
     call fx_parse
     jc .invalid
     mov ebp,1
@@ -63,6 +67,8 @@ vfs_cat_user:
     jc .end
     cmp byte [p3_kind],2
     je e3_cat
+    cmp byte [p3_kind],4
+    je nt_cat
     call fx_readfile
     jnc .end
     mov esi,vfs_invalid_msg
@@ -76,6 +82,28 @@ vfs_file_user:
     mov ecx,[fx_size]
     cmp ecx,4
     jb .print
+    cmp byte [p3_kind],4
+    jne .not_nt
+    xor eax,eax
+    call nt_sector
+    jc nt_term_error
+    cmp esi,fx_sector
+    je .nt_sign
+    push rcx
+    mov edi,fx_sector
+    xor eax,eax
+    mov ecx,128
+    rep stosd
+    mov ecx,512
+    cmp ecx,[fx_size]
+    cmova ecx,[fx_size]
+    mov edi,fx_sector
+    rep movsb
+    pop rcx
+.nt_sign:
+    mov esi,vfs_kind_unknown
+    jmp .signature
+.not_nt:
     cmp byte [p3_kind],2
     jne .fat_signature
     xor eax,eax
@@ -177,3 +205,5 @@ vfs_kind_pe db 'PE signature (not executed).',0
 %include "fs/fat32_ro.asm"
 %include "fs/volume_p3.asm"
 %include "fs/ext4_p3.asm"
+
+%include "fs/ntfs_p4.asm"

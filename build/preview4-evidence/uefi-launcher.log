@@ -1,0 +1,21 @@
+BdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+MyOS UEFI: native PE32+
+MyOS UEFI: GOP + memory map; boot services exited; handing off
+MyOS V0.4
+x86-64 Long Mode EFER=0000000000000D00
+E820 entries=0000000000000009
+VBE modes=0000000000000002
+x86-64 Long Mode / QEMU Virtual CPU version 2.5+
+CPU: LM PAE MMX SSE SSE2 SSE3 NX
+RAM: 80968 KiB usable
+Kernel: 109042 bytes
+Free pages=0000000000004ECA
+Reserved end=000000000016A000
+Memory and interrupts OK
+MyFS3 mounted
+PS/2 ready
+DISPI modes=0000000000000002
+Scheduler: preemptive PIT, single CPU, dynamic kernel threads
+Desktop ready
+qemu-system-x86_64: terminating on signal 15 from pid 1063 (timeout)

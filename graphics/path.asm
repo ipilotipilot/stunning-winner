@@ -26,7 +26,7 @@ vector_cursor_path:
     shl eax,4
     shl ebx,4
 vector_raster:
-    sub rsp,320
+    sub rsp,352
     mov rbp,rsp
     mov r12,rsi
     mov ecx,eax
@@ -51,9 +51,61 @@ vector_raster:
     lea eax,[rdx+rax*4+15]
     shr eax,4
     mov [rbp+12],eax
+    cmp byte [p4_clip],0
+    je .visible
+    mov eax,[rbp]
+    cmp eax,[p4_right]
+    jge .end
+    add eax,[rbp+8]
+    cmp eax,[p4_left]
+    jle .end
+    mov eax,[rbp+4]
+    cmp eax,[p4_bottom]
+    jge .end
+    add eax,[rbp+12]
+    cmp eax,[p4_top]
+    jle .end
+.visible:
     mov [rbp+16],edi
     movzx eax,byte [r12+2]
     mov [rbp+24],eax
+    ; Coverage cache is theme-independent: only geometric samples are retained.
+    ; Target scale and *both* subpixel phases are in the key; no bitmap scaling.
+    mov dword [rbp+320],-1
+    cmp r10d,1
+    jne .no_cache
+    cmp dword [rbp+8],20
+    ja .no_cache
+    cmp dword [rbp+12],25
+    ja .no_cache
+    mov eax,r12d
+    shr eax,2
+    mov edx,r12d
+    shr edx,7
+    xor eax,edx
+    mov edx,[rbp+296]
+    shl edx,4
+    or edx,[rbp+300]
+    shl edx,4
+    or edx,r15d
+    mov ecx,edx
+    shr ecx,2
+    xor eax,ecx
+    and eax,127
+    mov [rbp+320],eax
+    cmp [p4_mask_glyph+rax*4],r12d
+    jne .new_cache
+    cmp [p4_mask_phase+rax*4],edx
+    je .cache_addr
+.new_cache:
+    mov [p4_mask_glyph+rax*4],r12d
+    mov [p4_mask_phase+rax*4],edx
+    mov dword [p4_mask_rows+rax*4],0
+.cache_addr:
+    shl eax,9
+    add eax,p4_mask_bytes
+    mov [rbp+324],eax
+.no_cache:
     add r12,3
     imul r15d,r10d
     xor r13d,r13d
@@ -62,9 +114,28 @@ vector_raster:
     add eax,r13d
     cmp eax,[canvas_h]
     jae .next
+    cmp byte [p4_clip],0
+    je .row_ok
+    cmp eax,[p4_top]
+    jb .next
+    cmp eax,[p4_bottom]
+    jae .end
+.row_ok:
     imul eax,[canvas_w]
     add eax,FRAME
     mov [rbp+32],eax
+    mov eax,[rbp+320]
+    cmp eax,-1
+    je .miss
+    bt [p4_mask_rows+rax*4],r13d
+    jnc .miss
+    imul esi,r13d,20
+    add esi,[rbp+324]
+    lea rdi,[rbp+40]
+    mov ecx,[rbp+8]
+    rep movsb
+    jmp .paint_row
+.miss:
     lea rdi,[rbp+40]              ; per-pixel coverage, 0..4
     mov ecx,[rbp+8]
     xor eax,eax
@@ -75,12 +146,29 @@ vector_raster:
     call .scan
     add dword [rbp+20],8
     call .scan
+    mov eax,[rbp+320]
+    cmp eax,-1
+    je .paint_row
+    imul edi,r13d,20
+    add edi,[rbp+324]
+    lea rsi,[rbp+40]
+    mov ecx,[rbp+8]
+    rep movsb
+    bts [p4_mask_rows+rax*4],r13d
+.paint_row:
     xor r14d,r14d
 .column:
     mov eax,[rbp]
     add eax,r14d
     cmp eax,[canvas_w]
     jae .advance
+    cmp byte [p4_clip],0
+    je .col_ok
+    cmp eax,[p4_left]
+    jb .advance
+    cmp eax,[p4_right]
+    jae .advance
+.col_ok:
     movzx ecx,byte [rbp+r14+40]
     test ecx,ecx
     jz .advance
@@ -112,7 +200,7 @@ vector_raster:
     cmp r13d,[rbp+12]
     jb .row
 .end:
-    add rsp,320
+    add rsp,352
     popa
     ret
 
@@ -218,6 +306,13 @@ PATH cursor_inner,13,18, 1,2, 1,12, 4,9, 7,15, 8,14, 5,9, 10,9
 
 active_coverage dd coverage_mix
 ; Palette indices for 1/4, 1/2, 3/4 coverage of each base-color pair.
+section .bss
+alignb 16
+p4_mask_glyph resd 128
+p4_mask_phase resd 128
+p4_mask_rows  resd 128
+p4_mask_bytes resb 128*512
+section .text
 coverage_mix:
     db 0,0,0,84,83,82,96,95,94,52,53,54,4,8,8,40,4,4,19,71,70,111,110,109,8,0,0,9,4,8,61,62,63,40,66,4,44,11,66,18,53,54,75,74,51,105,101,94,16,4,8,29,28,4,64,65,66,69,68,67,49,50,51,55,56,57
     db 82,83,84,1,1,1,39,58,1,3,58,1,85,86,87,98,105,39,77,77,78,7,58,1,88,89,90,91,92,93,10,1,1,104,105,39,52,59,58,15,15,58,79,80,81,93,58,1,37,102,39,60,59,58,46,15,58,76,77,78,79,80,81,120,7,58
@@ -246,12 +341,15 @@ coverage_mix:
 
 draw_ui_text:
     pusha
+    xor r8d,r8d
 .next:
     call utf8_next
     test dl,dl
     jz .done
     cmp dl,32
     jb .next
+    call p4_pair_kern
+    sub eax,r9d
     movzx ecx,dl
     cmp dl,32
     je .advance
@@ -275,6 +373,9 @@ draw_ui_text:
 ui_text_width:
     push rsi
     push rdx
+    push r8
+    push r9
+    xor r8d,r8d
     xor ecx,ecx
 .next:
     call utf8_next
@@ -282,14 +383,61 @@ ui_text_width:
     jz .done
     cmp dl,32
     jb .next
+    call p4_pair_kern
+    sub ecx,r9d
     movzx edx,dl
     movzx edx,byte [harbor_advances+rdx-32]
     add ecx,edx
     jmp .next
 .done:
+    pop r9
+    pop r8
     pop rdx
     pop rsi
     ret
+
+p4_pair_kern:
+    ; DL next CP866 glyph, R8B previous, R9D advance adjustment in design units.
+    xor r9d,r9d
+    cmp r8b,'T'
+    je .round
+    cmp r8b,'V'
+    je .round
+    cmp r8b,'W'
+    je .round
+    cmp r8b,'Y'
+    je .round
+    cmp r8b,0x92                    ; Cyrillic Т before а or о
+    je .ru
+    cmp r8b,0x93                    ; Cyrillic У
+    je .ru
+    cmp r8b,'A'
+    jne .done
+    cmp dl,'V'
+    je .tight
+    cmp dl,'W'
+    je .tight
+    cmp dl,'Y'
+    jne .done
+.tight:
+    inc r9d
+.done:
+    mov r8b,dl
+    ret
+.round:
+    cmp dl,'a'
+    je .tight
+    cmp dl,'e'
+    je .tight
+    cmp dl,'o'
+    je .tight
+    jmp .done
+.ru:
+    cmp dl,0xA0
+    je .tight
+    cmp dl,0xAE
+    je .tight
+    jmp .done
 
 %macro UI_TEXT 4
     mov eax,%1

@@ -1,0 +1,24 @@
+{
+  "soak_idle_seconds": 60.001,
+  "soak_one_core_pct": 1.933,
+  "windows_memory_initial": {
+    "managed_pages": 631,
+    "free_pages": 539,
+    "heap_capacity": 4096,
+    "heap_used": 618,
+    "page_tables": 19,
+    "dynamic_mappings": 4174
+  },
+  "window_cycles": 64,
+  "window_open_close_pairs": 320,
+  "window_test_seconds": 28.453,
+  "windows_memory_final": {
+    "managed_pages": 631,
+    "free_pages": 539,
+    "heap_capacity": 4096,
+    "heap_used": 618,
+    "page_tables": 19,
+    "dynamic_mappings": 4174
+  },
+  "image_sha256": "a1c97006a64c77ea763c0e68661bb2b1d954025849da2985337a1590c5a0a4db"
+}

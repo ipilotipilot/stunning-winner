@@ -1,0 +1,8 @@
+PASS independent ELF reproducibility: 227 bytes dcd450c6ef32cc00b680ae47db339452ac9bdd840a9b389cc95660405c2f51c8
+stable: kernel 109042 bytes (213 sectors), IDE 2097152 bytes
+PASS production desktop/F3: two independent ELF processes execute CPL3, use ABI and private stacks, return 42 and reap.
+stable: kernel 109634 bytes (215 sectors), IDE 2097152 bytes
+PASS QMP independent page-table walk: two CR3, supervisor-only kernel, private RX code, RW/NX stack, unmapped guard.
+PASS invalid ELF/entry/flags rejected, isolated UD termination, memory returned; other two processes finish.
+stable: kernel 109042 bytes (213 sectors), IDE 2097152 bytes
+PASS no-NX CPU: refuses CPL3 launch; shell remains available.

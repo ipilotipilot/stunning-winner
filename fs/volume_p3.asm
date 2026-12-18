@@ -106,6 +106,10 @@ p3_sector_kind:
     cmp rax,rdx
     ja fx_bad
     mov byte [p3_kind],3
+    call nt_mount
+    jc .probe_only
+    mov byte [p3_kind],4
+.probe_only:
     clc
     ret
 p3_ntfs_refuse:
@@ -160,7 +164,8 @@ term_cmd_lsblk:
 .unknown:
     mov esi,p3_unknown
     jmp term_puts
-p3_names dd p3_unknown,p3_fat,p3_ext,p3_ntfs
+p3_names dd p3_unknown,p3_fat,p3_ext,p3_ntfs,p4_ntfs_ro
+p4_ntfs_ro db 'user:/ TYPE=NTFS access=read-only (bounded root profile)',0
 p3_layout dd p3_raw,p3_mbr,p3_gpt_desc
 p3_sys_id db 'sys:/ TYPE=MyFS3',0
 p3_sys_blk db 'sys:/ system IDE disk, MyFS3',0
@@ -184,11 +189,18 @@ p3_stat:
     je .ext
     cmp byte [p3_kind],3
     je p3_ntfs_refuse
+    cmp byte [p3_kind],4
+    jne .fat
+    call nt_open
+    jc nt_term_error
+    jmp .size
+.fat:
     call fx_parse
     jc vfs_invalid
     mov ebp,1
     call fx_scan
     jc vfs_invalid
+.size:
     mov esi,p3_size_label
     call term_append
     mov ecx,[fx_size]

@@ -348,7 +348,7 @@ installer_language:
     LOG ins_lang_changed
     ret
 installer_keyboard:
-    xor byte [russian],1
+    call toggle_language
     LOG ins_key_changed
     ret
 installer_key:

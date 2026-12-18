@@ -275,7 +275,7 @@ def check_large_documents():
             vm.shot("editor-large")
             saved = original * 2 + "Конец".encode()
             assert len(saved) > 128 * 1024
-            assert read_files(vm.disk) == {"/memo.txt": original, "/large.txt": saved}
+            assert read_files(vm.disk) == {"/memo.txt": original, "/large.txt": saved, "/.myos-input.p4": b"INP4\x00\x03\x02"}
             vm.key("f3")
             vm.command("reboot")
             vm.ready()
@@ -294,7 +294,7 @@ def check_large_documents():
             vm.key("ctrl-s")
             vm.expect("ED saved")
             final = original * 2 + "Готово".encode()
-            assert read_files(vm.disk) == {"/memo.txt": original, "/large.txt": final}
+            assert read_files(vm.disk) == {"/memo.txt": original, "/large.txt": final, "/.myos-input.p4": b"INP4\x00\x03\x02"}
 
         # A document occupying every cluster is readable. Growing it is
         # rejected before the text changes. A full-size rewrite needs
@@ -371,9 +371,12 @@ def check_adaptive_windows():
             vm.key("f1")
             vm.expect("Files")
             wait_for_idle(vm)
-            # At 1024x768 Files has 18 rows. Open the seventeenth by mouse.
+            # At 1024x768 Files has 18 rows. The new, real settings file
+            # sorts before 00.txt, so 16.txt is now the eighteenth row.
+            settings = b"MD04\x00\x04\x00\x03\x18\x04\x00\x00"
+            assert read_files(vm.disk)["/.myos-display.p4"] == settings
             for _ in range(2):
-                vm.click(126 + 52, 135 + 76 + 16 * 18 + 5)
+                vm.click(126 + 52, 135 + 76 + 17 * 18 + 5)
             vm.expect("ED opened")
             wait_for_idle(vm)
             # The editor now exposes 28 rows and 76 columns. Insert in the
@@ -384,7 +387,7 @@ def check_adaptive_windows():
             vm.expect("ED saved")
             lines[22] = lines[22][:60] + "x" + lines[22][60:]
             files["/16.txt"] = "".join(lines).encode()
-            assert read_files(vm.disk) == files
+            assert read_files(vm.disk) == {**files, "/.myos-display.p4": settings}
             vm.key("f12")
             vm.expect("Display restored")
             vm.mouse = (320, 240)

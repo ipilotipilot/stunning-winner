@@ -1,0 +1,34 @@
+MyOS V0.4
+x86-64 Long Mode EFER=0000000000000D00
+E820 entries=0000000000000007
+VBE modes=000000000000005D
+x86-64 Long Mode / QEMU Virtual CPU version 2.5+
+CPU: LM PAE MMX SSE SSE2 SSE3 NX
+RAM: 32255 KiB usable
+Kernel: 109042 bytes
+Free pages=0000000000001E74
+Reserved end=0000000000169000
+Memory and interrupts OK
+MyFS3 mounted
+PS/2 ready
+DISPI modes=000000000000004B
+Scheduler: preemptive PIT, single CPU, dynamic kernel threads
+Desktop ready
+Text Editor
+Text Editor
+ED opened
+ED saved
+Already exists
+Already exists
+ED saved
+
+Traceback (most recent call last):
+  File "<project>/tests/test_desktop_p4.py", line 104, in <module>
+    if __name__=='__main__': run()
+                             ^^^^^
+  File "<project>/tests/test_desktop_p4.py", line 45, in run
+    vm.key('down');vm.click(512,367);vm.expect('ED opened')
+                                     ^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/tests/vm.py", line 113, in expect
+    raise AssertionError(f"Expected serial output {text!r}, got {self.output()[self.offset:]!r}")
+AssertionError: Expected serial output 'ED opened', got '\r\n'

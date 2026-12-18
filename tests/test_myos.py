@@ -386,7 +386,9 @@ def check_upgrade_v03(work, metrics):
         vm.command("fsck")
         vm.expect("MyFS3: OK")
         vm.shot("migration-v03")
-        assert read_files(vm.disk) == {path: (original_text + " + V0.4").encode()}
+        expected = {path: (original_text + " + V0.4").encode(),
+                    "/.myos-input.p4": b"INP4\x00\x03\x02"}
+        assert read_files(vm.disk) == expected, read_files(vm.disk)
     assert backup.read_bytes() == original
     # A different disk must never shadow the existing V0.3 backup.
     other = format_image(original, {"/other": b"unrelated"})

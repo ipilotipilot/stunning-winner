@@ -52,10 +52,10 @@ def run(images):
             guest(image,[("lsblk",[kind.upper()+" p1, start=2048, sectors=16384"]),
                          ("cat user:/System/Boot/manifest.txt",[NOTE.decode().strip()])])
             print("PASS "+kind.upper()+" partition-relative extent reads",flush=True)
-        guest(nt,[("blkid",["TYPE=NTFS access=boot-sector-probe-only"]),
-                  ("ls user:/",["NTFS boot sector recognized; file access not enabled."]),
-                  ("cat user:/README.txt",["NTFS boot sector recognized; file access not enabled."])])
-        print("PASS real NTFS media recognized; list and file reads explicitly refused",flush=True)
+        guest(nt,[("blkid",["TYPE=NTFS access=read-only"]),
+                  ("ls user:/",["README.txt"]),
+                  ("cat user:/README.txt",[NOTE.decode().strip()])])
+        print("PASS real NTFS media recognized; list and resident file read",flush=True)
         fat=d/"fat.img"; fat_d=d/"fat-mbr.img"; create(fat,{"hello.txt":b"partition fat contents\n"})
         partition(fat,fat_d,"mbr")
         guest(fat_d,[("blkid",["TYPE=FAT32 access=read-only"]),("cat user:/hello.txt",["partition fat contents"])])

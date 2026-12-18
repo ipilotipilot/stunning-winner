@@ -1,4 +1,4 @@
-"""QEMU in headless mode. Input goes exclusively to QMP, never to the host GUI."""
+"""QEMU on private image copies, headless unless a test requests a specific display."""
 import json
 from pathlib import Path
 import queue
@@ -18,7 +18,7 @@ SHOTS = ROOT / "docs" / "screenshots"
 
 
 class VM:
-    def __init__(self, source=IMAGE, memory=8, readonly=False, cpu="qemu64", extra=()):
+    def __init__(self, source=IMAGE, memory=8, readonly=False, cpu="qemu64", extra=(), display="none"):
         self.temp = tempfile.TemporaryDirectory(dir=BUILD)
         self.work = Path(self.temp.name)
         self.disk = self.work / "test.img"
@@ -34,7 +34,7 @@ class VM:
         elif readonly:
             args[-1] += ",readonly=on"
         args.extend(extra)
-        args.extend(["-display", "none", "-qmp", "stdio", "-serial", "file:serial.log"])
+        args.extend(["-display", display, "-qmp", "stdio", "-serial", "file:serial.log"])
         self.responses = queue.Queue()
         self.start = time.monotonic()
         self.process = subprocess.Popen(args, cwd=self.work, stdin=subprocess.PIPE,

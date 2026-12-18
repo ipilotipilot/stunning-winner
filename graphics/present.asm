@@ -8,6 +8,8 @@ cursor_h dd 18
 cursor_under times 936 db 0       ; 26 * 36 at 200%
 
 present:
+    cmp byte [p4_clip],0
+    jne p4_present_damage
     mov eax,[pointer_x]
     mov ecx,[screen_w]
     shr ecx,1
@@ -195,3 +197,5 @@ flush_rect:
     jnz .row
 .done:
     ret
+
+%include "graphics/damage_p4.asm"

@@ -84,6 +84,7 @@ def check_quick_start():
             "/work/Мой файл.txt": b"newer",
             "/work/clip.txt": "Привет, MyOS\nMyOS V0.4\n".encode(),
             "/draft.txt": b"draft",
+            "/.myos-input.p4": b"INP4\x00\x03\x02",
         }
     print("PASS quick start, Settings, clipboard and protection from conflicting writes")
 

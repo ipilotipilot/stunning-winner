@@ -1,0 +1,3 @@
+stable: kernel 99267 bytes (194 sectors), IDE 2097152 bytes
+stable: kernel 109058 bytes (214 sectors), IDE 2097152 bytes
+[{'name': 'Preview 3', 'samples': 80, 'qemu': {'micro': 13, 'minor': 0, 'major': 10}, 'mode': '1024x768x32 TCG 1 vCPU / 32MiB', 'median_ms': 27.073, 'p95_ms': 38.233, 'over_16_67_ms': 80, 'avg_completion_rate_hz': 35.03}, {'name': 'Preview 4', 'samples': 80, 'qemu': {'micro': 13, 'minor': 0, 'major': 10}, 'mode': '1024x768x32 TCG 1 vCPU / 32MiB', 'median_ms': 8.939, 'p95_ms': 20.988, 'over_16_67_ms': 8, 'avg_completion_rate_hz': 93.06}]
