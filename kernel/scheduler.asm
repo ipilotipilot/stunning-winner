@@ -83,6 +83,9 @@ scheduler_init:
     jz memory_failed
     mov rax,[kt_boot+tcb.next]
     mov [sched_idle_ptr],rax
+%ifdef RUNTIME
+    call rt_init
+%endif
     mov byte [sched_live],1
     LOG msg_sched
 %ifdef KERNEL_V05_TEST

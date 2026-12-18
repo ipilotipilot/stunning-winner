@@ -83,6 +83,9 @@ entry:
 .loop:
     mov byte [redraw],0
     mov byte [cursor_moved],0
+%ifdef RUNTIME
+    call rt_poll
+%endif
     call timer_poll
     call display_poll
     call poll_mouse
@@ -107,6 +110,10 @@ entry:
     pause                    ; bounded active animation; poll both input queues
     jmp .loop
 .sleep:
+%ifdef RUNTIME
+    cmp byte [rt_work],0
+    jne .loop
+%endif
     cli
     call input_pending
     jnz .resume
@@ -184,6 +191,7 @@ section .text
 %include "apps/files.asm"
 %include "apps/editor.asm"
 %include "apps/terminal.asm"
+%include "kernel/runtime.asm"
 %elif STAGE == 4
 ; The display-only checkpoint includes Settings and About.
 files_draw:

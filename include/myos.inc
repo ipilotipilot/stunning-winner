@@ -97,3 +97,12 @@
     call serial_log
     pop rsi
 %endmacro
+%if STAGE >= 5
+%define RUNTIME 1
+%ifndef AP_VERIFY_P5
+%ifndef RUNTIME_UP
+%define RT_SMP 1
+%endif
+%endif
+%include "include/process.inc"
+%endif

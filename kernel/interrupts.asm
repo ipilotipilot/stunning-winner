@@ -60,6 +60,9 @@ interrupt_init:
 %if STAGE >= 4
     mov byte [idt64+0x80*16+5],0xee  ; present DPL3 interrupt gate
 %endif
+%ifdef RUNTIME
+    mov byte [idt64+3*16+5],0xee  ; INT3, captured only for the owning debugger
+%endif
     lidt [idt64_ptr]
     ; Remap master/slave and start with only the PIT unmasked.
     mov al,0x11
@@ -116,6 +119,39 @@ irq_common:
     and rsp,-16
     mov rax,[rbp+120]
 %if STAGE >= 4
+%ifdef RUNTIME
+    cmp eax,CPU_SPURIOUS
+    je .restore
+    cmp eax,CPU_KICK
+    jb .ordinary
+    cmp eax,CPU_DONE
+    ja fault
+    mov dword [abs LAPIC+0xb0],0
+    cmp eax,CPU_TIMER
+    jne .restore
+    test byte [rbp+F_CS],3
+    jz .restore
+    cmp byte [rt_batch],0
+    jne rt_capture
+    jmp .restore
+.ordinary:
+    cmp byte [rt_batch],0
+    je .legacy
+    test byte [rbp+F_CS],3
+    jz .legacy
+    cmp eax,0x80
+    je rt_capture
+    cmp eax,32
+    jae .legacy
+    cmp eax,2
+    je fault
+    cmp eax,8
+    je fault
+    cmp eax,18
+    je fault
+    jmp rt_capture
+.legacy:
+%endif
     cmp eax,0x80
     je kprocess_syscall
     cmp eax,0x81                ; kernel-only software reschedule, not a PIC IRQ
@@ -149,6 +185,14 @@ irq_common:
     out 0xa0,al
 .master:
     out 0x20,al
+%ifdef RUNTIME
+    cmp byte [rt_batch],0
+    je .normal_schedule
+    test byte [rbp+F_CS],3
+    jnz rt_capture
+    jmp .restore
+.normal_schedule:
+%endif
 %if STAGE >= 4
     cmp byte [sched_live],0
     je .restore

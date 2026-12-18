@@ -1,3 +1,9 @@
 # NASM .inc files are guest assembly, not generic text/include files.
-*.asm linguist-language=Assembly linguist-detectable=true
-*.inc linguist-language=Assembly linguist-detectable=true
+*.json text eol=lf
+*.img binary
+*.bin binary
+*.elf binary
+*.zip binary
+*.asm text eol=lf linguist-language=Assembly linguist-detectable=true
+*.inc text eol=lf linguist-language=Assembly linguist-detectable=true
+*.py text eol=lf
