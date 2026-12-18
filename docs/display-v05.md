@@ -1,0 +1,19 @@
+# MyOS: ultrawide and native vector UI
+
+**To run:** Start QEMU using `python tools/run.py` (8 MiB guest RAM is sufficient in the display-only build). In Settings press **F5 → End → Enter → Enter** on the standard QEMU VGA configuration: the first Enter starts a 10-second preview; the second keeps it. The selected row is **3440x1440  16 bpp**. **F11** toggles the UI between 1× and 2×; **F12** restores 640×480×8. Choosing a guest resolution does not resize your physical monitor. On hosts below 3440×1440, QEMU's window may be scaled or clipped by the host.
+
+## Display path
+
+* The BIOS catalogue is preserved. After validating the QEMU Standard VGA PCI ID, BAR and DISPI ID, the driver offers one extra RGB565 mode if no valid entry already describes it and the BAR holds it. The 32-byte descriptor at BootInfo.Modes has synthetic ID FF00h and source marker 1 at offset +28. This is a DISPI mode, **not** a fabricated 4F02h BIOS mode. Settings writes and reads back the DISPI size, depth, virtual width and enable bits before recording a successful switch.
+* The physical screen is 3440×1440, pitch 6880 bytes, using 9,907,200 bytes of the QEMU Standard VGA BAR. The indexed desktop shadow needs 4,953,600 bytes plus page rounding. A 32-bit ultrawide mode would need 19,814,400 bytes, more than the default 16 MiB VRAM. A mode failing allocation leaves the old desktop usable. No change was made to the smaller modes or their panning policy.
+* The desktop Dock icons (Files, Editor, Terminal, About), close/minimize window controls, window titles, menu entries, Settings text and button captions are defined by geometry, not scaled sprites. The renderer transforms polygon vertices to the current native pixel grid and samples four quarter-pixel locations per output pixel. The fixed-size subpixel samples are evaluated again when the scale changes.
+* Harbor UI has outline glyphs for printable ASCII and Russian, including Ё/ё. It is a subset derived from DejaVu Sans. Original outline curves were flattened at generation time, keeping holes/contours; no bitmaps were traced. The drawing path, generated font, compact source and license are part of the tree. Rebuild the table with:
+  `python tools/make_outline_font.py tools/font-source/Harbor-Outline-Source.ttf` (requires host fontTools). The guest and normal MyOS build have no font library dependency.
+* This is **not** a wholesale vector replacement. The fixed-grid terminal, editor contents, file rows, About body, old logo and pointer remain on the pre-existing rendering path. The pointer remains the original 12×16 raster. All output is ultimately rasterized in the guest; the host does not draw the UI. Physical GPUs, HDMI modes, monitor EDID and host display scaling were not qualified.
+
+## Reproduce
+
+1. Build with `python tools/build.py`.
+2. Run `python tests/test_display_v05.py`. It boots through the normal VM launcher, opens Settings, previews and accepts the ultrawide mode at 8 MiB, checks QEMU's displayed **PPM dimensions** plus both bytes of **every actual VRAM pixel**, and verifies 1024 guard bytes beyond the display. It repeats this at 2×. An independent Python polygon sampler checks the displayed top-bar M and the Dock's chevron, including fractional edge shades and proof the 2× glyph is not enlarged nearest-neighbor pixels. F12 safe reset and rejection at 4 MiB are exercised. Report: `build/display-v05.json`.
+3. Run `python tests/test_display.py` to visit every accepted mode and compare the indexed surface, real VGA BAR and QEMU RGB scanout. Run `python tests/test_integration.py` for preview rollback, mouse hit testing and the About fixed-grid regression.
+4. Captures at actual size: [1×](screenshots/desktop-wide-v05.png), [2×](screenshots/desktop-wide-v05-2x.png). They are QEMU scanouts at 3440×1440, not desktop mockups.

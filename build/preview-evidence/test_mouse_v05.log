@@ -1,0 +1,7 @@
+PASS first motion (47, 29), then horizontal, vertical, diagonal; observed x=376, y=268
+PASS first motion (-43, 31), then horizontal, vertical, diagonal; observed x=286, y=270
+PASS first motion (-53, -37), then horizontal, vertical, diagonal; observed x=276, y=202
+PASS first motion (41, -33), then horizontal, vertical, diagonal; observed x=370, y=206
+PASS inherited device ID 3: wheel + two diagonals, real VGA (299, 234)
+PASS inherited device ID 4: wheel + two diagonals, real VGA (299, 234)
+PASS per-axis overflow through i8042 IRQs: VGA (320, 223), (297, 223)

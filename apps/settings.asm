@@ -48,10 +48,10 @@ mode_format:
 
 settings_draw:
     RECT 0, 0, 480, 304, C_PAPER
-    TEXT 14, 11, mode_now, C_MUTED
+    UI_TEXT 14, 11, mode_now, C_MUTED
     mov eax, [current_mode]
     call mode_format
-    TEXT 102, 11, mode_text, C_INK
+    UI_TEXT 102, 11, mode_text, C_INK
     BUTTON 340, 5, 126, mode_reset
     RECT 12, 34, 388, 181, C_WHITE
     xor ebp, ebp
@@ -79,28 +79,28 @@ settings_draw:
     mov eax, 280
     mov esi, mode_active
     mov edi, C_GREEN
-    call draw_text
+    call draw_ui_text
 .entry:
     mov eax, 22
     mov edi, C_INK
     mov esi, mode_text
-    call draw_text
+    call draw_ui_text
     inc ebp
     cmp ebp, MODE_ROWS
     jb .rows
 .actions:
     BUTTON 408, 34, 58, mode_prev
     BUTTON 408, 192, 58, mode_next
-    TEXT 14, 228, mode_hint, C_MUTED
+    UI_TEXT 14, 228, mode_hint, C_MUTED
     BUTTON 362, 222, 104, mode_test
     RECT 12, 254, 456, 1, C_LINE
-    TEXT 14, 271, lang_hint, C_MUTED
+    UI_TEXT 14, 271, lang_hint, C_MUTED
     cmp dword [ui_scale],2
     je .big
-    TEXT 207,271,scale_one,C_ACCENT
+    UI_TEXT 207,271,scale_one,C_ACCENT
     jmp .language
 .big:
-    TEXT 207,271,scale_two,C_ACCENT
+    UI_TEXT 207,271,scale_two,C_ACCENT
 .language:
     mov esi, lang_en
     cmp byte [russian], 0
@@ -279,11 +279,11 @@ preview_draw:
     mov [origin_y],eax
     RECT 176, 202, 288, 84, C_SHADOW
     RECT 174, 200, 288, 84, C_WHITE
-    TEXT 193, 217, mode_question, C_INK
+    UI_TEXT 193, 217, mode_question, C_INK
     movzx eax, byte [preview_time]
     mov edi, time_left
     call u16_to_str
-    TEXT 422, 217, time_left, C_ACCENT
+    UI_TEXT 422, 217, time_left, C_ACCENT
     BUTTON 200, 246, 110, keep_label
     BUTTON 330, 246, 110, undo_label
     mov dword [origin_x],0

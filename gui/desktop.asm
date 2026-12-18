@@ -75,7 +75,7 @@ desktop:
     RECT 0, 0, [desk_w], 26, C_PAPER
     RECT 0, 26, [desk_w], 1, C_LINE
     call mark
-    TEXT 36, 7, menu_name, C_INK
+    UI_TEXT 36, 7, menu_name, C_INK
     movzx ebx, byte [active]
     cmp bl, NONE
     je .clock
@@ -83,19 +83,19 @@ desktop:
     mov esi, [titles+ebx]
     mov eax, 98
     mov ebx, 7
-    call draw_text
+    call draw_ui_text
 .clock:
     mov eax,[extra_x]
     mov [origin_x],eax
-    TEXT 444, 7, title_settings, C_ACCENT
+    UI_TEXT 444, 7, title_settings, C_ACCENT
     RECT 524, 5, 1, 16, C_LINE
-    TEXT 540, 7, language_english, C_MUTED
+    UI_TEXT 540, 7, language_english, C_MUTED
     cmp byte [russian], 0
     je .time
     RECT 537, 4, 23, 18, C_BLUE
-    TEXT 540, 7, language_russian, C_ACCENT
+    UI_TEXT 540, 7, language_russian, C_ACCENT
 .time:
-    TEXT 584, 7, clock_text, C_INK
+    UI_TEXT 584, 7, clock_text, C_INK
     mov dword [origin_x],0
     mov esi, [startup_error]
     test esi, esi
@@ -103,7 +103,7 @@ desktop:
     mov eax, 240
     mov ebx, 7
     mov edi, C_RED
-    call draw_text
+    call draw_ui_text
 .dock:
     mov eax,[center_x]
     mov [origin_x],eax
@@ -130,10 +130,13 @@ desktop:
     mov ebx, ebp
     shl ebx, 2
     mov esi, [dock_names+ebx]
-    mov eax, [dock_offsets+ebx]
+    call ui_text_width
+    mov eax,36
+    sub eax,ecx
+    sar eax,1
     mov ebx, 40
     mov edi, C_INK
-    call draw_text
+    call draw_ui_text
     cmp byte [visible+ebp], 0
     jne .dot
     cmp byte [minimized+ebp], 0
@@ -196,57 +199,43 @@ mark:
     ret
 
 draw_icon:
-    movzx edi, byte [icon_colors+ebp]
-    mov eax, 2
-    xor ebx, ebx
-    mov ecx, 32
-    mov edx, 36
-    call fill_rect
-    xor eax, eax
-    mov ebx, 2
-    mov ecx, 36
-    mov edx, 32
-    call fill_rect
-    cmp ebp, APP_EDITOR
+    xor eax,eax
+    xor ebx,ebx
+    mov esi,v_tile
+    movzx edi,byte [icon_colors+rbp]
+    call vector_path
+    cmp ebp,APP_EDITOR
     je .editor
-    cmp ebp, APP_TERM
+    cmp ebp,APP_TERM
     je .terminal
-    cmp ebp, APP_ABOUT
+    cmp ebp,APP_ABOUT
     je .about
-    RECT 5, 8, 12, 7, C_YELLOW
-    RECT 5, 11, 26, 16, C_YELLOW
-    RECT 5, 14, 26, 13, C_WHITE
-    ret
+    mov esi,v_folderback
+    mov edi,C_YELLOW
+    call vector_path
+    mov esi,v_folderfront
+    mov edi,C_WHITE
+    jmp vector_path
 .editor:
-    RECT 8, 5, 20, 26, C_WHITE
-    RECT 11, 10, 14, 2, C_ACCENT
-    RECT 11, 15, 14, 2, C_LAKE
-    RECT 11, 20, 14, 2, C_LAKE
-    RECT 11, 25, 8, 2, C_LAKE
-    ret
+    mov esi,v_page
+    mov edi,C_WHITE
+    call vector_path
+    mov esi,v_pen
+    mov edi,C_ACCENT
+    jmp vector_path
 .terminal:
-    mov eax, 7
-    mov ebx, 10
-    mov ecx, 14
-    mov edx, 17
-    mov edi, C_AQUA
-    call draw_line
-    inc eax
-    inc ecx
-    call draw_line
-    mov ebx, 24
-    call draw_line
-    dec eax
-    dec ecx
-    call draw_line
-    RECT 18, 23, 11, 2, C_WHITE
-    ret
+    mov esi,v_chevron
+    mov edi,C_AQUA
+    call vector_path
+    mov esi,v_baseline
+    mov edi,C_WHITE
+    jmp vector_path
 .about:
-    RECT 16, 6, 5, 5, C_WHITE
-    RECT 13, 14, 8, 3, C_WHITE
-    RECT 16, 14, 5, 14, C_WHITE
-    RECT 12, 26, 13, 3, C_WHITE
-    ret
+    mov esi,v_infodot
+    mov edi,C_WHITE
+    call vector_path
+    mov esi,v_info
+    jmp vector_path
 
 draw_menu:
     mov eax, [menu_x]
@@ -255,13 +244,13 @@ draw_menu:
     mov [origin_y], eax
     RECT 3, 3, 178, 112, C_SHADOW
     RECT 0, 0, 178, 112, C_WHITE
-    TEXT 12, 8, title_about, C_INK
-    TEXT 12, 36, title_settings, C_INK
-    TEXT 146, 8, shortcut_about, C_MUTED
-    TEXT 146, 36, shortcut_settings, C_MUTED
+    UI_TEXT 12, 8, title_about, C_INK
+    UI_TEXT 12, 36, title_settings, C_INK
+    UI_TEXT 146, 8, shortcut_about, C_MUTED
+    UI_TEXT 146, 36, shortcut_settings, C_MUTED
     RECT 8, 55, 162, 1, C_LINE
-    TEXT 12, 64, menu_restart, C_INK
-    TEXT 12, 92, menu_halt, C_INK
+    UI_TEXT 12, 64, menu_restart, C_INK
+    UI_TEXT 12, 92, menu_halt, C_INK
     mov dword [origin_x], 0
     mov dword [origin_y], 0
     ret
@@ -279,7 +268,6 @@ hills:
     dd 639, 292, 480, 2, C_DEEP
     dd -1
 icon_colors db C_ACCENT,C_MINT,C_DARK,C_WAVE
-dock_offsets dd -2,-6,-14,-2
 dock_names dd title_files,dock_editor,title_term,dock_about
 titles dd title_files,title_editor,title_term,title_about,title_settings
 title_settings db 'Settings',0

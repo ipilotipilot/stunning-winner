@@ -1,0 +1,19 @@
+dev2: kernel 8877 bytes (18 sectors), IDE 2097152 bytes
+PASS early exception TEST_PM_FAULT
+dev2: kernel 8877 bytes (18 sectors), IDE 2097152 bytes
+PASS early exception TEST_LM_FAULT
+dev2: kernel 8879 bytes (18 sectors), IDE 2097152 bytes
+PASS UD
+dev2: kernel 8885 bytes (18 sectors), IDE 2097152 bytes
+PASS PF
+dev2: kernel 8879 bytes (18 sectors), IDE 2097152 bytes
+PASS RO
+dev2: kernel 8882 bytes (18 sectors), IDE 2097152 bytes
+PASS NX
+dev2: kernel 8898 bytes (18 sectors), IDE 2097152 bytes
+PASS CORRUPT
+dev2: kernel 9093 bytes (18 sectors), IDE 2097152 bytes
+PASS HEAP
+dev2: kernel 8877 bytes (18 sectors), IDE 2097152 bytes
+dev2: kernel 8877 bytes (18 sectors), IDE 2097152 bytes
+PASS NX detection

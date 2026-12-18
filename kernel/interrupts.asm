@@ -112,11 +112,14 @@ irq_common:
     mov rbp,rsp
     and rsp,-16
     mov rax,[rbp+120]
+%if STAGE >= 4
+    cmp eax,0x81                ; kernel-only software reschedule, not a PIC IRQ
+    je .reschedule
+%endif
     cmp eax,32
     jb fault
     cmp eax,48
     jae fault
-    mov [boot_task+task_context.frame],rbp
     cmp eax,32
     jne .device
     inc qword [ticks]
@@ -137,10 +140,29 @@ irq_common:
     out 0xa0,al
 .master:
     out 0x20,al
+%if STAGE >= 4
+    cmp byte [sched_live],0
+    je .restore
+    mov rdi,rbp
+    mov esi,[rbp+120]
+    call scheduler_interrupt
+    mov rbp,rax
+.restore:
+%endif
     mov rsp,rbp
     popa
     add rsp,16
     iretq
+%if STAGE >= 4
+.reschedule:
+    cmp byte [sched_live],0
+    je fault
+    mov rdi,rbp
+    mov esi,0x81
+    call scheduler_interrupt
+    mov rbp,rax
+    jmp .restore
+%endif
 
 fault:
     cli

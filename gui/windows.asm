@@ -209,18 +209,22 @@ draw_window:
     mov eax, 52
     mov ebx, 8
     mov edi, C_INK
-    call draw_text
-    RECT 9, 8, 12, 12, C_CORAL
-    RECT 29, 8, 12, 12, C_YELLOW
-    mov eax, 12
-    mov ebx, 11
-    mov ecx, 17
-    mov edx, 16
-    mov edi, C_INK
-    call draw_line
-    xchg ebx, edx
-    call draw_line
-    RECT 32, 14, 6, 1, C_INK
+    call draw_ui_text
+    mov eax,9
+    mov ebx,8
+    mov esi,v_lamp
+    mov edi,C_CORAL
+    call vector_path
+    mov esi,v_cross
+    mov edi,C_INK
+    call vector_path
+    mov eax,29
+    mov esi,v_lamp
+    mov edi,C_YELLOW
+    call vector_path
+    mov esi,v_dash
+    mov edi,C_INK
+    call vector_path
     add dword [origin_y], 28
     mov eax,[win_w+rbp]
     mov [client_w],eax

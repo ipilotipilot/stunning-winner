@@ -1,0 +1,5 @@
+SHA256(booted disk): e3003c6c440d2d1bb574b560d661e1f2a1ea9b9a4148e8254f909f456894b23b
+QEMU: {'micro': 13, 'minor': 0, 'major': 10}
+QMP framebuffer dimensions: 3440 1440
+Observed worker snapshots: ['3 ready 9', '4 ready 9', '3 terminated 20 500500', '4 terminated 20 1836311903']
+PASS concurrent CPU jobs, wide Settings preview/confirmation, physical scanout dimensions, F12, two results, MyFS3.

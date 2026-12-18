@@ -1,5 +1,5 @@
 bits 64
-; i8042. Use translated keyboard set 1 and standard 3-byte mouse packets.
+; i8042. Translated keyboard set 1; negotiate 3/4-byte mouse packet framing.
 ; The PIC handler saves the interrupted context, calls input_irq with IF=0
 ; for both IRQ1 and IRQ12, then acknowledges the PIC. No GUI calls in IRQs.
 %define PS2_TIMEOUT 16384
@@ -167,9 +167,27 @@ input_init:
     call ps2_command
     jc .finish
     mov bl, 0x20
-    mov al, 0xf6             ; defaults: stream mode, 1:1, three bytes
+    mov al, 0xf6             ; defaults: reporting off, stream mode, 1:1
     call ps2_send
     jc .finish
+    ; Defaults do not guarantee ID 00h: firmware may have selected an
+    ; extended wheel protocol. Never treat its fourth byte as a new header.
+    mov al, 0xf2
+    call ps2_send
+    jc .finish
+    call ps2_read
+    jc .finish
+    mov cl, 3
+    test al, al
+    jz .mouse_framed
+    mov cl, 4
+    cmp al, 3
+    je .mouse_framed
+    cmp al, 4
+    jne .finish              ; unsupported protocol: no ambiguous framing
+.mouse_framed:
+    mov [ps2_packet_len], cl
+    mov byte [ps2_packet_n], 0
     mov al, 0xf4
     call ps2_send
     jc .finish
@@ -243,7 +261,7 @@ ps2_mouse_byte:
     mov [ps2_packet+rsi], al
     inc esi
     mov [ps2_packet_n], sil
-    cmp esi, 3
+    cmp sil, [ps2_packet_len]
     jb .done
     mov byte [ps2_packet_n], 0
     mov ebx, [mouse_tail]
@@ -252,7 +270,7 @@ ps2_mouse_byte:
     cmp ecx, [mouse_head]
     je ps2_overrun
     mov al, [ps2_mod]
-    mov [ps2_packet+3], al
+    mov [ps2_packet+3], al     ; wheel byte, if any, is consumed; GUI uses X/Y
     mov eax, [ps2_packet]
     mov [mouse_queue+rbx*4], eax
     mov [mouse_tail], ecx
@@ -392,10 +410,12 @@ poll_mouse:
     shr edx, 24
     call ps2_modifiers
     mov edx, esi
-    test dl, 0xc0            ; discard displacement if device flagged overflow
-    jnz .buttons
+    ; Overflow belongs to one counter. Keep an unaffected axis, and
+    ; preserve button transitions even when both displacements are invalid.
     mov byte [cursor_moved], 1
     shr esi, 8
+    test dl, 0x40
+    jnz .next_axis
     movzx eax, sil
     test dl, 0x10
     jz .x
@@ -411,7 +431,10 @@ poll_mouse:
     shr eax, 1
 .store_x:
     mov [mouse_x], eax
+.next_axis:
     shr esi, 8
+    test dl, 0x80
+    jnz .buttons
     movzx eax, sil
     test dl, 0x20
     jz .y
@@ -604,6 +627,7 @@ pointer_y dd 240
 mouse_down db 0
 cursor_moved db 0
 ps2_packet_n db 0
+ps2_packet_len db 3
 ps2_packet dd 0
 ps2_config db 0
 ps2_present db 0

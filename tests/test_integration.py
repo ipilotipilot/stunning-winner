@@ -129,13 +129,17 @@ def check_scale():
         scaled = vm.frame(0, 1280 * 54)
         assert normal != scaled
         # The logo and system menu occupy the same upper-left logical
-        # coordinates at both scales. Verify the four pixels per UI sample.
+        # coordinates at both scales. Verify the still pixel-aligned logo, then the native outline label.
         for y in range(26):
-            expected = normal[y*1280:y*1280 + 92]
+            expected = normal[y*1280:y*1280 + 32]
             for dy in (0, 1):
                 start = (y*2 + dy) * 1280
-                assert scaled[start:start+184:2] == expected
-                assert scaled[start+1:start+184:2] == expected
+                assert scaled[start:start+64:2] == expected
+                assert scaled[start+1:start+64:2] == expected
+        assert any(
+            scaled[(2*y)*1280+2*x:(2*y)*1280+2*x+2] != bytes([normal[y*1280+x]])*2
+            for y in range(7,19) for x in range(36,68)
+        ), "System menu text must be rasterized again at 2x"
         vm.shot("desktop-scale-2")
         vm.click(2 * 39, 2 * 10)
         vm.click(2 * 74, 2 * 38)

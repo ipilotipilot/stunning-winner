@@ -1,0 +1,9 @@
+1/75 checked through 640x400x8
+11/75 checked through 640x480x24
+21/75 checked through 1600x1200x8
+31/75 checked through 320x200x8
+41/75 checked through 1280x800x16
+51/75 checked through 1400x1050x24
+61/75 checked through 2560x1600x32
+71/75 checked through 2560x1440x16
+PASS 75 linear modes, full pixels, DAC/RGB, cursor, guard bytes, F12, Esc, timeout

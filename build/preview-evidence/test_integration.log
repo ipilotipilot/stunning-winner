@@ -1,0 +1,3 @@
+PASS quick start, Settings, clipboard and protection from conflicting writes
+PASS 2x UI, About, mouse hit testing and bottom-right cursor clipping
+PASS 4 MiB mode allocation rollback, retry and mouse cancellation

@@ -72,6 +72,7 @@ entry:
 %if STAGE >= 4
     call video_init
     call render
+    call scheduler_init
     LOG ready
     mov byte [logging_boot],0
 .loop:
@@ -94,8 +95,7 @@ entry:
     cli
     call input_pending
     jnz .resume
-    sti
-    hlt
+    call scheduler_desktop_wait       ; atomic against input IRQ after predicate
 .resume:
     sti
     jmp .loop
@@ -139,6 +139,9 @@ section .text
 %include "drivers/serial.asm"
 %if STAGE >= 2
 %include "kernel/interrupts.asm"
+%if STAGE >= 4
+%include "kernel/scheduler.asm"
+%endif
 %include "memory/memory.asm"
 %include "kernel/system.asm"
 %include "drivers/time.asm"

@@ -1,0 +1,2 @@
+PASS Long Mode CS64 A20 E820 {'CR0': 2147549201, 'CR3': 327680, 'CR4': 32, 'EFER': 3328}
+PASS CPU rejection and corrupted kernel

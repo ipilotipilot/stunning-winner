@@ -96,6 +96,38 @@ video_init:
     dec r15d
     jmp .probe
 .end:
+    ; SeaVGABIOS has a fixed catalogue; Standard VGA also accepts native
+    ; DISPI geometries. Add one explicit RGB565 mode, without fabricating a
+    ; BIOS call. Its 9,907,200-byte surface fits the default 16 MiB BAR.
+    ; +28 distinguishes the driver's entry from firmware entries.
+    cmp dword [rbp+BI_MODE_COUNT-BI],256
+    jae .finish
+    mov r8d,[mode_count]
+.unique_wide:
+    test r8d,r8d
+    jz .wide
+    dec r8d
+    mov esi,[mode_table+r8*4]
+    cmp dword [rsi+2],(1440<<16)|3440
+    jne .unique_wide
+    cmp byte [rsi+8],16
+    jne .unique_wide
+    jmp .finish
+.wide:
+    mov esi,wide_template
+    mov edi,r14d
+    mov ecx,MODE_BYTES/4
+    rep movsd
+    mov eax,[fb_phys]
+    mov [r14+12],eax
+    call video_candidate
+    jc .finish
+    mov eax,[mode_count]
+    mov [mode_table+rax*4],r14d
+    inc dword [mode_count]
+    inc dword [rbp+BI_MODE_COUNT-BI]
+    mov dword [r14+24],1
+.finish:
     mov qword [rbp+112],FRAME
     mov eax,[safe_mode]
     call video_set
@@ -395,7 +427,115 @@ palette:
     db 124,179,232, 60,108,189, 243,176,68, 61,87,135
     db 224,217,248, 130,219,206, 93,148,220, 244,110,100
     db 255,199,91, 83,199,153
+    db 195,210,237
+    db 142,169,221
+    db 88,129,205
+    db 167,195,239
+    db 123,159,222
+    db 79,124,206
+    db 207,237,228
+    db 166,225,203
+    db 124,212,178
+    db 179,222,230
+    db 147,215,204
+    db 115,207,179
+    db 192,196,203
+    db 136,142,153
+    db 80,88,102
+    db 164,181,204
+    db 118,132,154
+    db 71,83,103
+    db 209,225,245
+    db 171,199,237
+    db 132,174,228
+    db 182,210,246
+    db 152,189,238
+    db 123,169,229
+    db 90,116,165
+    db 145,144,140
+    db 200,171,116
+    db 255,213,132
+    db 255,227,173
+    db 255,241,214
+    db 90,130,206
+    db 145,172,222
+    db 200,213,239
+    db 126,213,179
+    db 169,227,204
+    db 212,241,230
+    db 51,80,91
+    db 77,127,129
+    db 104,173,168
+    db 82,89,103
+    db 140,145,154
+    db 197,200,204
+    db 134,175,229
+    db 174,202,238
+    db 215,228,246
+    db 252,219,216
+    db 250,183,178
+    db 247,146,139
+    db 237,208,210
+    db 239,175,174
+    db 242,143,137
+    db 239,230,208
+    db 245,220,169
+    db 250,209,130
+    db 189,92,89
+    db 134,73,78
+    db 79,55,66
+    db 197,158,82
+    db 140,118,73
+    db 82,77,64
+    db 197,200,205
+    db 140,146,155
+    db 82,91,105
+    db 182,189,199
+    db 129,138,151
+    db 77,87,103
+    db 192,197,204
+    db 136,143,154
+    db 80,90,105
+    db 164,182,205
+    db 118,133,155
+    db 71,85,105
+    db 211,215,221
+    db 167,175,186
+    db 123,134,152
+    db 195,204,215
+    db 157,167,182
+    db 118,131,150
+    db 206,211,219
+    db 164,172,185
+    db 121,133,151
+    db 178,196,221
+    db 145,162,186
+    db 112,128,152
+    db 184,202,233
+    db 135,164,218
+    db 85,126,204
+    db 198,226,217
+    db 141,196,179
+    db 84,167,140
+    db 182,214,211
+    db 131,189,175
+    db 79,163,138
+    db 193,222,215
+    db 138,194,178
+    db 82,165,140
+    db 165,207,217
+    db 119,184,179
+    db 73,160,140
 palette_end:
+
+wide_template:
+    dw 0xff00,3440,1440,6880
+    db 16,6
+    dw 0x99
+    dd 0
+    dw 0x0b05,0x0506,0x0005
+    db 1,0
+    dd 0,1                  ; validated, driver-defined source marker
 
 fb_phys dd 0
 mode_count dd 0

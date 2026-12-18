@@ -962,3 +962,5 @@ TERM_SLOTS equ 6
 TERM_SLOT_SIZE equ 66
 term_aliases times TERM_SLOTS * TERM_SLOT_SIZE db 0
 term_env times TERM_SLOTS * TERM_SLOT_SIZE db 0
+
+%include "apps/terminal/kernel_threads.asm"

@@ -34,7 +34,7 @@ def registry():
     legacy = set(re.findall(pattern, original, re.M))
     assert len(legacy) == 122 and len({h for h, _, _ in legacy}) == 75
     assert legacy <= set(re.findall(pattern, source, re.M))
-    assert len(commands) == 132 and len(limits) == 83
+    assert len(commands) == 134 and len(limits) == 85
     return commands
 
 
@@ -280,6 +280,8 @@ def check_commands(vm):
         vm.key("f3")
         vm.expect("Terminal")
         run('cat "длинное имя.txt"', "Привет мир")
+    run("thread-demo", "Started two CPU jobs")
+    run("threads", "TID STATE PIT-TICKS")
     run("halt", "MyOS halted")
     assert set(registry()) == tested, (set(registry()) - tested, tested - set(registry()))
     print(f"PASS all {len(tested)} registered names", flush=True)

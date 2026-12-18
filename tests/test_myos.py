@@ -73,14 +73,14 @@ def check_desktop(vm):
     vm.expect("Window drag")
     vm.move(131, 60)
     vm.button(False)
-    assert pixel(vm, 65, 57) == 19  # Close button at the new location
+    assert pixel(vm, 69, 57) == 19  # Close button at the new location
     vm.click(90, 62)               # Minimize, restore using Dock and close
-    assert pixel(vm, 65, 57) != 19
+    assert pixel(vm, 69, 57) != 19
     vm.click(441, 429)
     vm.expect("About MyOS")
-    assert pixel(vm, 65, 57) == 19
+    assert pixel(vm, 69, 57) == 19
     vm.click(70, 62)
-    assert pixel(vm, 65, 57) != 19
+    assert pixel(vm, 69, 57) != 19
     vm.key("f1")
     vm.expect("Files")
     vm.key("f3")

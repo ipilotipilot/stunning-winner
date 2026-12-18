@@ -1,0 +1,29 @@
+{
+  "image_sha256": "e3003c6c440d2d1bb574b560d661e1f2a1ea9b9a4148e8254f909f456894b23b",
+  "qemu_version": {
+    "micro": 13,
+    "minor": 0,
+    "major": 10
+  },
+  "guest_mib": 8,
+  "valid_modes": 75,
+  "raster": [
+    3440,
+    1440
+  ],
+  "bpp": 16,
+  "pitch": 6880,
+  "checked_frame_bytes_per_scale": 9907200,
+  "guard_bytes": 1024,
+  "coverage_pixels": {
+    "1x_glyph_icon": [
+      27,
+      40
+    ],
+    "2x_glyph_icon": [
+      75,
+      80
+    ]
+  },
+  "low_ram_reverts_to_safe": true
+}

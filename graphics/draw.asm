@@ -229,10 +229,9 @@ draw_button:
     mov edi, C_WHITE
     call fill_rect
     push rcx
-    call utf8_len
+    call ui_text_width
     mov ebp, ecx
     pop rcx
-    shl ebp, 3
     sub ecx, ebp
     jnc .fits
     xor ecx, ecx
@@ -241,6 +240,7 @@ draw_button:
     add eax, ecx
     add ebx, 4
     mov edi, C_INK
-    call draw_text
+    call draw_ui_text
     popa
     ret
+%include "graphics/path.asm"

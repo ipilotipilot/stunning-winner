@@ -1,0 +1,8 @@
+PASS shell
+PASS files
+PASS text, clipboard, UTF-8 and pipelines
+PASS system information and filesystem checks
+PASS boundary cases, completion and history search
+PASS all 134 registered names
+PASS per-name help and invalid arity
+PASS stream limits, binary data and failed redirections

@@ -1488,9 +1488,25 @@
       "planes": 4,
       "valid": 0,
       "reason": "legacy VGA"
+    },
+    {
+      "mode": 65280,
+      "width": 3440,
+      "height": 1440,
+      "pitch": 6880,
+      "bits": 16,
+      "model": 6,
+      "attributes": 153,
+      "framebuffer": 4244635648,
+      "red": 2821,
+      "green": 1286,
+      "blue": 5,
+      "planes": 1,
+      "valid": 1,
+      "verified": true
     }
   ],
-  "image_sha256": "b2ef17a59c23897e0ce1429fa28ba4bc10dd69e0cca84483887df57ffec8a658",
+  "image_sha256": "e3003c6c440d2d1bb574b560d661e1f2a1ea9b9a4148e8254f909f456894b23b",
   "guest_mib": 32,
-  "qemu": "v11.1.0-12130-ge470268ff4"
+  "qemu": "Debian 1:10.0.13+ds-0+deb13u1"
 }
