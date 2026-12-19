@@ -5,7 +5,25 @@
 %define ATA_BASE   0x1F0
 %define ATA_STAT   0x1F7
 %define ATA_CTRL   0x3F6
-%define ATA_LIMIT  100000
+; FLUSH CACHE can remain BSY for longer than 100,000 emulated INs. A
+; fixed poll count varies widely with host CPU speed. Use the PIT for the
+; normal deadline, plus a bounded fallback when interrupts are masked.
+%define ATA_LIMIT  10000000
+%macro ata_deadline 0
+    push r10
+    mov r10,[ticks]
+    add r10,3*TIMER_HZ
+    mov ecx,ATA_LIMIT
+%endmacro
+%macro ata_retry 0
+    dec ecx
+    jz .absent
+    test cl,cl
+    jnz .poll
+    pause
+    cmp [ticks],r10
+    jb .poll
+%endmacro
 
 ; Four reads of alternate status after drive selection / command / data.
 ata_delay:
@@ -38,7 +56,7 @@ ata_recover:
 ; BSY/DRQ to clear before touching the task file. Never issue a new command
 ; during a timed-out transfer that still expects data.
 ata_ready:
-    mov ecx, ATA_LIMIT
+    ata_deadline
     mov dx, ATA_CTRL
 .poll:
     in al, dx
@@ -48,11 +66,11 @@ ata_ready:
     je .absent
     test al, 0x88
     jz .ok
-    dec ecx
-    jnz .poll
+    ata_retry
 .absent:
     stc
 .ok:
+    pop r10
     ret
 
 ; Poll until the device is no longer busy, with DRQ in the requested state.
@@ -64,7 +82,7 @@ ata_wait_idle:
     xor ah, ah
 ata_wait:
     push rcx
-    mov ecx, ATA_LIMIT
+    ata_deadline
     mov dx, ATA_STAT
 .poll:
     in al, dx
@@ -81,8 +99,7 @@ ata_wait:
     cmp al, ah
     je .done
 .retry:
-    dec ecx
-    jnz .poll
+    ata_retry
     jmp .absent
 .error:
     mov dx, ATA_BASE + 1
@@ -91,6 +108,7 @@ ata_wait:
 .absent:
     stc
 .done:
+    pop r10
     pop rcx
     ret
 

@@ -134,6 +134,12 @@ term_cmd_blkid:
     mov esi,p3_unknown
     jmp term_puts
 term_cmd_lsblk:
+%ifdef RT_VFS
+    cmp qword [vol_start],0
+    je .legacy
+    call sh_mounts
+.legacy:
+%endif
     mov esi,p3_sys_blk
     call term_puts
     call p3_probe

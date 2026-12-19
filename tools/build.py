@@ -60,4 +60,9 @@ def build(stage="stable", out=BUILD, defines=()):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=STAGES, default="stable")
-    build(parser.parse_args().stage)
+    parser.add_argument("--system-only", action="store_true", help="skip the separate SDK distribution disk")
+    options=parser.parse_args()
+    build(options.stage)
+    if not options.system_only and STAGES.index(options.stage)>=4:
+        from images import build_seed
+        build_seed()

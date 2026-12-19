@@ -1,10 +1,18 @@
 ; UI is single-owner: workers do arithmetic only and return RAX to the kernel.
 ; Terminal formats a snapshot without calling the renderer from a worker.
 term_cmd_ps:
+    cmp dword [rt_count],0
+    je .legacy
+    call term_cmd_jobs
+.legacy:
     mov r14d,1
     mov esi,term_thread_list.proc_head
     jmp term_thread_list
 term_cmd_threads:
+    cmp dword [rt_count],0
+    je .legacy
+    call sh_list_threads
+.legacy:
     xor r14d,r14d
     mov esi,term_thread_list.header
 term_thread_list:

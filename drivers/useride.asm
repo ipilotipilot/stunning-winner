@@ -109,6 +109,10 @@ uide_identify:
     ret
 ; EAX=LBA -> fx_sector. Preserve every GP register. Enforce drive and BPB bounds.
 uide_read:
+%ifdef RT_VFS
+    cmp byte [mv_fat_active],0
+    jne mv_fat_sector
+%endif
     pusha
     cmp eax,[fx_drive_sectors]
     jae .bad

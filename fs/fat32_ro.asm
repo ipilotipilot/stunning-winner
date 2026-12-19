@@ -330,10 +330,19 @@ fx_readfile:
     cmova ecx,r14d
     sub r14d,ecx
     mov esi,fx_sector
+%ifdef RT_VFS
+    cmp dword [mv_fat_dest],0
+    je .byte
+    mov edi,[mv_fat_dest]
+    rep movsb
+    mov [mv_fat_dest],edi
+    jmp .copied
+%endif
 .byte:
     lodsb
     call term_emit
     loop .byte
+.copied:
     test r14d,r14d
     jz .done
     inc r11d

@@ -8,6 +8,7 @@ import tempfile
 from build import BUILD, DATA_OFFSET, KERNEL_OFFSET, DISK_SIZE, IMAGE, build
 from myfs import migrate, publish_new
 from userdisk import arguments as user_args, create as create_user_disk
+from images import data_args, prepare_data
 
 
 def find_qemu():
@@ -68,7 +69,11 @@ def machine(disk, memory=8, cpu="qemu64"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Start MyOS in QEMU using the persistent IDE image")
-    parser.add_argument("--memory", type=int, default=8, metavar="MiB", help="guest RAM in MiB (default 8)")
+    parser.add_argument("--memory", type=int, default=32, metavar="MiB", help="guest RAM in MiB (default 32)")
+    parser.add_argument("--smp", type=int, default=4, choices=range(1,17), metavar="N")
+    parser.add_argument("--data-disk", type=Path, default=BUILD / "data.img",
+                        help="writable MyVolume on primary slave, initialized once")
+    parser.add_argument("--no-data", action="store_true", help="leave primary slave disconnected")
     parser.add_argument("--user-disk", type=Path, default=BUILD / "user-fat32.img",
                         help="read-only secondary FAT32 disk; create demo only if missing")
     options = parser.parse_args()
@@ -79,5 +84,6 @@ if __name__ == "__main__":
     user = options.user_disk.resolve()
     if not user.exists():
         create_user_disk(user)
-    subprocess.run(machine(drive, options.memory) + user_args(user) + ["-display", "sdl,gl=off", "-serial", "file:serial.log"],
+    storage=[] if options.no_data else data_args(prepare_data(options.data_disk))
+    subprocess.run(machine(drive, options.memory) + ["-smp",str(options.smp)] + storage + user_args(user) + ["-display", "sdl,gl=off", "-serial", "file:serial.log"],
                    cwd=BUILD, check=True)

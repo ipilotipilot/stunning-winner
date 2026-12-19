@@ -34,7 +34,7 @@ def registry():
     legacy = set(re.findall(pattern, original, re.M))
     assert len(legacy) == 122 and len({h for h, _, _ in legacy}) == 75
     assert legacy <= set(re.findall(pattern, source, re.M))
-    assert len(commands) == 144 and len(limits) == 95
+    assert len(commands) == 166 and len(limits) == 110
     return commands
 
 
@@ -287,6 +287,23 @@ def check_commands(vm):
     run("ipc-demo", "IPC round trip verified:")
     run("lsblk", "sys:/ system IDE disk, MyFS3")
     run("blkid", "sys:/ TYPE=MyFS3")
+    for cmd in ("jobs", "top", "tasklist", "Get-Process"):
+        run(cmd, "PID PPID STATE")
+    run("cpustat", "Execution CPUs: 1")
+    run("lsof", "PID VOLUME POSITION/SIZE")
+    run("mount", "MyFS3  /  system")
+    run("umount /data", "File or volume not found")
+    run("diskutil", "sys:/ system IDE disk, MyFS3")
+    for cmd in ("Stop-Process", "taskkill", "bg", "fg"):
+        run(cmd+" 0", "Not a valid process")
+    for cmd in ("pgrep", "pkill", "killall"):
+        run(cmd+" unused")
+    for cmd in ("run", "Start-Process", "nice 1"):
+        run(cmd+" /bin/missing", "File or volume not found")
+    run("renice 0 1", "Not a valid process")
+    run("status", "127")
+    run("export JOB fixture")
+    run("printenv JOB","fixture")
     run("process-demo", "Started bundled native ELF64")
     run("ps", "PID STATE PIT-TICKS")
     run("thread-demo", "Started two CPU jobs")

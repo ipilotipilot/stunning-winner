@@ -78,6 +78,9 @@ entry:
     call video_init
     call render
     call scheduler_init
+%ifdef RT_VFS
+    call mv_init
+%endif
     LOG ready
     mov byte [logging_boot],0
 .loop:
@@ -85,6 +88,7 @@ entry:
     mov byte [cursor_moved],0
 %ifdef RUNTIME
     call rt_poll
+    call sh_foreground_poll
 %endif
     call timer_poll
     call display_poll

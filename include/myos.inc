@@ -99,6 +99,7 @@
 %endmacro
 %if STAGE >= 5
 %define RUNTIME 1
+%define RT_VFS 1
 %ifndef AP_VERIFY_P5
 %ifndef RUNTIME_UP
 %define RT_SMP 1

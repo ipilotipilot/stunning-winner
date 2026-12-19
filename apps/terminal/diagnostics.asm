@@ -5,6 +5,7 @@ term_cmd_arch:
     jmp term_puts
 
 term_cmd_lscpu:
+    call term_cmd_cpus
     mov esi, term_mode_title
     call term_puts
     mov esi, sys_features

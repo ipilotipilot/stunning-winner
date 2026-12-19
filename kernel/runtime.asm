@@ -6,6 +6,15 @@
 %include "kernel/process.asm"
 %include "kernel/context.asm"
 %include "kernel/smp.asm"
+%ifdef RT_VFS
+%include "fs/handles.asm"
+%include "fs/stream.asm"
+%include "fs/bridge.asm"
+%include "kernel/file_api.asm"
+%include "apps/terminal/volumes.asm"
+%include "apps/terminal/launch.asm"
+%include "apps/terminal/jobs.asm"
+%endif
 %include "kernel/services.asm"
 %include "kernel/dispatch.asm"
 %ifdef RUNTIME_TEST

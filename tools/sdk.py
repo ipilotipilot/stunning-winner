@@ -8,6 +8,8 @@ PROGRAMS = {
     "hello.elf":"hello.asm", "tinylinux":"tinylinux.asm",
     "hello.exe":"hello_pe.asm", "hello.macho":"hello_macho.asm", "args.elf":"args.asm",
     "parallel.elf":"parallel.asm", "sync.elf":"sync.asm",
+    "io.elf":"io.asm", "family.elf":"family.asm", "child.elf":"child.asm",
+    "timer.elf":"timer.asm", "rollback.elf":"rollback.asm",
 }
 
 

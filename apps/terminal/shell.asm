@@ -335,7 +335,7 @@ term_execute:
     call term_find
     jnc .found
     call term_alias_find
-    jc term_no_command
+    jc sh_external
     mov ebx, [rbx]
 .found:
     mov ebp, [rbx]

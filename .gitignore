@@ -5,5 +5,7 @@ __pycache__/
 !/build/stage2.bin
 !/build/kernel.bin
 !/build/myos.img
+!/build/user.img.zip
+!/build/user.img.sha256
 !/build/evidence/
 /tests/*.log

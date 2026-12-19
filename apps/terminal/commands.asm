@@ -116,7 +116,7 @@ term_cmd_which:
     call term_find
     jnc .show
     call term_alias_find
-    jc term_no_command
+    jc sh_which
     mov ebx, [rbx]
 .show:
     mov esi, term_builtin
@@ -339,6 +339,8 @@ term_cmd_cd:
     mov [term_cwd], eax
     ret
 term_cmd_ls:
+    call sh_volume_path
+    jnz sh_volume_ls
     call vfs_path
     test al,al
     jnz vfs_list_user
@@ -586,6 +588,11 @@ term_remove:
     jmp term_fs_result
 
 term_cmd_cp:
+    push rsi
+    mov esi,edi
+    call sh_volume_path
+    pop rsi
+    jnz sh_volume_copy
     mov ebx, fs_copy
     jmp term_transfer
 term_cmd_mv:
@@ -615,6 +622,8 @@ term_write_text:
 ; AL=2 заменить, AL=3 добавить. ESI — путь. ECX — длина в term_scratch.
 term_store:
     mov [term_store_mode], al
+    call sh_volume_path
+    jnz sh_volume_store
     call term_lookup
     jc .new
     mov esi, term_scratch
@@ -638,6 +647,8 @@ term_cmd_clear_content:
     call fs_write
     jmp term_fs_result
 term_cmd_stat:
+    call sh_volume_path
+    jnz sh_volume_stat
     call vfs_path
     test al,al
     jnz p3_stat
@@ -648,6 +659,8 @@ term_cmd_stat:
     pop rax
     jmp term_kind
 term_cmd_file:
+    call sh_volume_path
+    jnz sh_volume_stat
     call vfs_path
     test al,al
     jnz vfs_file_user
@@ -732,6 +745,12 @@ term_cmd_cat:
 .file:
     mov ebx, [term_file_arg]
     mov esi, [abs term_arg1+rbx]
+    call sh_volume_path
+    jz .legacy
+    call sh_volume_cat
+    jc term_error
+    jmp .next
+.legacy:
     call vfs_path
     test al,al
     jz .system_file

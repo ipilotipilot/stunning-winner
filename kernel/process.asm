@@ -37,6 +37,7 @@ rt_id:
     popfq
     ret
 rt_env dq rt_env_path,rt_env_home,rt_env_os,0
+    times TERM_SLOTS dq 0
 rt_env_path db 'PATH=/bin:/apps',0
 rt_env_home db 'HOME=/data',0
 rt_env_os db 'OS=MyOS',0

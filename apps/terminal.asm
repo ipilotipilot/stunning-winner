@@ -200,6 +200,8 @@ term_page_down:
 
 
 term_key:
+    cmp dword [sh_foreground],0
+    jne sh_foreground_key
     cmp al, 32
     jae .edit
     cmp ah, 0x49

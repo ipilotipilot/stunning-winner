@@ -258,9 +258,12 @@ kprocess_cancel:
 term_cmd_proc_kill:
     call term_thread_id
     jc term_usage
+    call sh_try_kill
+    jnc .done
     call kprocess_cancel
     test eax,eax
     jz p3_shell_invalid
+.done:
     mov esi,.killed
     jmp term_puts
 .killed db 'Process terminated with status 143.',0
@@ -268,6 +271,10 @@ term_cmd_proc_kill:
 term_cmd_proc_wait:
     call term_thread_id
     jc term_usage
+    call sh_try_wait
+    jc .legacy
+    ret
+.legacy:
     pushfq
     cli
     call kt_worker
