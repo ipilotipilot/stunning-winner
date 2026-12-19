@@ -14,6 +14,16 @@ rt_syscall:
     je darwin_service
     cmp dword [rbx+P_KIND],U_LINUX
     jne .native
+    cmp rax,257
+    je linux_openat
+    cmp rax,63
+    je linux_uname
+    cmp rax,158
+    je linux_arch_prctl
+    cmp rax,20
+    je linux_writev
+    cmp rax,5
+    je linux_fstat
     cmp rax,0x400
     jae rt_nosys
 .native:

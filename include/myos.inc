@@ -100,6 +100,9 @@
 %if STAGE >= 5
 %define RUNTIME 1
 %define RT_VFS 1
+%ifndef NATIVE_ONLY
+%define RUNTIME_COMPAT 1
+%endif
 %ifndef AP_VERIFY_P5
 %ifndef RUNTIME_UP
 %define RT_SMP 1

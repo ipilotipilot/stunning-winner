@@ -299,11 +299,24 @@ rt_wake:
     je .wait
     cmp eax,W_IPC
     je .recv
+    cmp eax,W_WINTHREAD
+    je .win
     cmp eax,W_SYNC
     jne .next
     call rt_sync_acquire
     cmp rax,-11
     je .next
+    jmp .ready
+.win:
+    call rt_tid
+    test eax,eax
+    jz .stale
+    cmp dword [rax+T_STATE],TERMINATED
+    jne .next
+    xor eax,eax
+    jmp .ready
+.stale:
+    mov eax,-1
     jmp .ready
 .wait:
     call rt_wait_child

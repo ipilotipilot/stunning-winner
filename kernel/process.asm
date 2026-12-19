@@ -447,6 +447,8 @@ rt_kill:
 rt_exit_thread:
     mov [r12+T_EXIT],edi
     mov dword [r12+T_STATE],TERMINATED
+    mov eax,[r12+T_DETACHED]
+    mov [r12+T_REAP],eax
     mov eax,[r12+T_ID]
     cmp eax,[rbx+P_TID]
     jne .other

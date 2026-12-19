@@ -4,7 +4,7 @@ ntfscat, QEMU and a built MyOS image. Only temporary regular files are created.
 """
 from pathlib import Path
 from struct import unpack_from
-import hashlib, shutil, tempfile
+import hashlib, shutil, tempfile, os
 from vm import BUILD
 from test_storage_p3 import guest, patch
 from volumes_p3 import partition, run, sized
@@ -21,17 +21,27 @@ def attrs(image,ino):
 def lcn(b,a):
     r=a+u('H',b,a+32)
     return int.from_bytes(b[r+1+(b[r]&15):r+1+(b[r]&15)+(b[r]>>4)],'little')
+def fixture(d):
+    f=d/'nt.img'
+    sized(f,8*1024**2)
+    big=b'NTFS multi-cluster start\n'+b'0123456789\n'*900+b'NTFS multi-cluster finish\n'
+    run('mkntfs','-F','-Q','-s',512,'-c',4096,'-L','MYOS_NT4',f)
+    files={'README.txt':b'NTFS resident actual payload\n','LARGE.txt':big,'EMPTY':b'','PROBE':b'\x7fELF'+b'\0'*12}
+    for name,data in files.items():
+        src=d/name;src.write_bytes(data)
+        run('ntfscp',f,src,'/'+name)
+        assert run('ntfscat',f,'/'+name)==data
+    return f,big
+
 def main():
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         d=Path(tmp)
-        f=d/'nt.img';sized(f,8*1024**2)
-        run('mkntfs','-F','-Q','-s',512,'-c',4096,'-L','MYOS_NT4',f)
-        big=b'NTFS multi-cluster start\n'+b'0123456789\n'*900+b'NTFS multi-cluster finish\n'
-        files={'README.txt':b'NTFS resident actual payload\n','LARGE.txt':big,'EMPTY':b'','PROBE':b'\x7fELF'+b'\0'*12}
-        for name,data in files.items():
-            src=d/name;src.write_bytes(data)
-            run('ntfscp',f,src,'/'+name)
-            assert run('ntfscat',f,'/'+name)==data
+        if folder:=os.environ.get('MYOS_FIXTURES'):
+            from fixture_oracle import verified
+            f=verified(folder,'nt4.img')
+            big=verified(folder,'nt4.bin').read_bytes()
+        else:
+            f,big=fixture(d)
         guest(f,[('blkid',['TYPE=NTFS access=read-only']),('ls user:/',['EMPTY','LARGE.txt','PROBE','README.txt']),
                  ('stat user:/LARGE.txt',['bytes='+str(len(big))]),('cat user:/README.txt',['NTFS resident actual payload']),
                  ('cat user:/EMPTY user:/LARGE.txt',['NTFS multi-cluster start','NTFS multi-cluster finish']),

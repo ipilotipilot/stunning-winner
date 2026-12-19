@@ -1,0 +1,16 @@
+{
+  "reference": "Linux (none) 6.12.122-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-12-15 08:54:52 x86_64 Linux",
+  "source": "Temporary independent QEMU TCG guest, Alpine Linux minirootfs 3.22.8 and linux-virt. No host filesystems mounted.",
+  "runs": {
+    "tinylinux": {
+      "output": "Linux x86-64 write OK",
+      "code": 0,
+      "sha256": "7e05d3b5e443a4e75b0c9c676fa654e3574cd3a368d630ee0f2e3b2c486ce19e"
+    },
+    "linux-sum": {
+      "output": "4281039246",
+      "code": 0,
+      "sha256": "c183c51a8f3289b69cc0085de4b8498089b8677d2eb303f4b4db9999a02064f7"
+    }
+  }
+}

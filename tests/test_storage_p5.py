@@ -71,7 +71,15 @@ def fixture(d):
 
 def main():
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
-        d=Path(folder); disk,data,pos,ino,pino=fixture(d)
+        d=Path(folder)
+        if original:=os.environ.get('MYOS_FIXTURES'):
+            import json
+            from fixture_oracle import verified
+            disk=verified(original,'nt5.img')
+            data=verified(original,'nt5.bin').read_bytes()
+            pos,ino,pino=json.loads(verified(original,'nt5.json').read_text())
+        else:
+            disk,data,pos,ino,pino=fixture(d)
         cmd='cat user:/Docs/Notes/data.txt'
         b=disk.read_bytes()
         checks=[('ls user:/',['Docs/']),('ls user:/Docs',['Notes/','tiny.txt']),

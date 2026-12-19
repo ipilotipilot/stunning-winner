@@ -10,6 +10,8 @@ PROGRAMS = {
     "parallel.elf":"parallel.asm", "sync.elf":"sync.asm",
     "io.elf":"io.asm", "family.elf":"family.asm", "child.elf":"child.asm",
     "timer.elf":"timer.asm", "rollback.elf":"rollback.asm",
+    "calc.exe":"calculator_pe.asm", "mymath.dll":"mymath.asm",
+    "linux-sum":"linux_sum.asm", "darwin-sum":"darwin_sum.asm",
 }
 
 

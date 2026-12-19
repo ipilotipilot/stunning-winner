@@ -1,0 +1,57 @@
+{
+  "system_sha256": "60dd1a11fcb4109d93e669c8c8e40ebac6afdaca57880b76833bc7c7c8b51c4a",
+  "runs": {
+    "hello.raw": {
+      "sha256": "2328e1df19eac402906ef8588e26a904c3d8ba1a2fe2da0866cab22b935481fb",
+      "output": "Hello from MyOS ELF64!",
+      "code": 0
+    },
+    "pe.linux": {
+      "sha256": "282d0214ef757b666466a1c8d607dae810da0521adb44b42070fe4cd5a6fcc6f",
+      "output": "Windows PE32+ WriteFile OK",
+      "code": 0
+    },
+    "linux.exe": {
+      "sha256": "7e05d3b5e443a4e75b0c9c676fa654e3574cd3a368d630ee0f2e3b2c486ce19e",
+      "output": "Linux x86-64 write OK",
+      "code": 0
+    },
+    "macho.elf": {
+      "sha256": "1d909435cb77cbfd71f34c7005bd3e04cea5c0681f0af54e1d0e0f1968b321a7",
+      "output": "Darwin Mach-O write OK",
+      "code": 0
+    },
+    "calc.bin": {
+      "sha256": "2046ceb8a34d58e119fbd185a922c6e3d27914fc969dc49ab87192ca246bf5a2",
+      "output": "150701810",
+      "code": 0
+    },
+    "a.bin": {
+      "sha256": "3653fa36b6450661a0e13a702a7ae39d9d0320f31193745df754ea3192e6422c",
+      "output": "4281039246",
+      "code": 0
+    },
+    "b.bin": {
+      "sha256": "c183c51a8f3289b69cc0085de4b8498089b8677d2eb303f4b4db9999a02064f7",
+      "output": "4281039246",
+      "code": 0
+    }
+  },
+  "rejected": {
+    "nt": "Invalid executable",
+    "ptr": "Invalid executable",
+    "execdata": "Invalid executable",
+    "perms": "Invalid section rights",
+    "fix": "DIR64",
+    "api": "Unresolved PE import: WrongName",
+    "dep": "Missing or incompatible DLL: BROKEN32.dll",
+    "badint": "Invalid executable",
+    "elfx": "Invalid section rights",
+    "ph": "Invalid executable",
+    "link": "requires dynamic linker",
+    "overlap": "Invalid executable",
+    "arch": "Unsupported CPU architecture",
+    "cmd": "Invalid executable",
+    "dyld": "requires dyld"
+  }
+}

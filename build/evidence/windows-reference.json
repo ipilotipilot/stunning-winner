@@ -1,0 +1,17 @@
+{
+  "hashes": {
+    "calc.exe": "2046ceb8a34d58e119fbd185a922c6e3d27914fc969dc49ab87192ca246bf5a2",
+    "mymath.dll": "b9b940b95bc28677b414401a8ab949814920c333e51e59dba7e3cd1ca0a79bd2",
+    "hello.exe": "282d0214ef757b666466a1c8d607dae810da0521adb44b42070fe4cd5a6fcc6f"
+  },
+  "runs": {
+    "hello.exe": {
+      "exit_code": 0,
+      "output": "Windows PE32+ WriteFile OK\n"
+    },
+    "calc.exe": {
+      "exit_code": 0,
+      "output": "150701810\n"
+    }
+  }
+}

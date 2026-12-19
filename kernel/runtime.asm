@@ -16,6 +16,9 @@
 %include "apps/terminal/jobs.asm"
 %endif
 %include "kernel/services.asm"
+%ifdef RUNTIME_COMPAT
+%include "kernel/compat.asm"
+%endif
 %include "kernel/dispatch.asm"
 %ifdef RUNTIME_TEST
 %include "tests/runtime_probe.asm"

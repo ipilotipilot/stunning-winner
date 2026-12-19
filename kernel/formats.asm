@@ -54,6 +54,22 @@ fmt_begin:
 %endif
 fmt_unsupported:
     mov dword [format_error],fmt_not_supported
+    jmp fmt_fail
+%macro FMT_ERROR 2
+%1:
+    mov dword [format_error],%1 %+ _msg
+    jmp fmt_fail
+%1 %+ _msg db %2,0
+%endmacro
+FMT_ERROR fmt_wrong_arch, 'Unsupported CPU architecture for this image'
+FMT_ERROR fmt_subsystem, 'Unsupported PE subsystem (console x64 only)'
+FMT_ERROR fmt_tls, 'PE static TLS or callbacks not supported'
+FMT_ERROR fmt_managed, 'CLR runtime unavailable'
+FMT_ERROR fmt_no_reloc, 'PE needs valid DIR64 relocation data'
+FMT_ERROR fmt_bad_protection, 'Invalid section rights (W+X refused)'
+FMT_ERROR fmt_elf_linker, 'ELF requires dynamic linker or shared objects'
+FMT_ERROR fmt_macho_linker, 'Mach-O requires dyld or a library'
+%unmacro FMT_ERROR 2
 fmt_fail:
     xor eax,eax
     xor edx,edx
@@ -195,7 +211,11 @@ fmt_elf:
     jne fmt_unsupported
     cmp byte [r12+6],1
     jne fmt_fail
-    cmp dword [r12+16],0x003e0002
+    cmp word [r12+18],62
+    jne fmt_wrong_arch
+    cmp word [r12+16],3
+    je fmt_elf_linker
+    cmp word [r12+16],2
     jne fmt_unsupported
     cmp dword [r12+20],1
     jne fmt_fail
@@ -276,6 +296,10 @@ fmt_elf:
     jnz fmt_fail
     jmp .next
 .other:
+    cmp eax,2
+    je fmt_elf_linker
+    cmp eax,3
+    je fmt_elf_linker
     test eax,eax
     jz .next
     cmp eax,4                     ; PT_NOTE
@@ -295,7 +319,7 @@ fmt_elf:
     mov edx,[rbx+4]
     and edx,3
     cmp edx,3
-    je fmt_fail
+    je fmt_bad_protection
     mov rax,[rbx+48]
     test rax,rax
     jz .align_ok
@@ -323,7 +347,7 @@ fmt_elf:
 fmt_mach:
     mov dword [format_kind],4
     cmp dword [r12+4],0x01000007
-    jne fmt_unsupported
+    jne fmt_wrong_arch
     cmp dword [r12+12],2
     jne fmt_unsupported
     mov r15d,[r12+16]
@@ -362,6 +386,10 @@ fmt_mach:
     je .next
     cmp eax,0x24                  ; LC_VERSION_MIN_MACOSX
     je .next
+    cmp eax,0xc
+    je fmt_macho_linker
+    cmp eax,0xe
+    je fmt_macho_linker
     jmp fmt_unsupported
 .thread:
     cmp ecx,184

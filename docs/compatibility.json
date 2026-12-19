@@ -1,0 +1,459 @@
+{
+  "version": "0.5-dev6",
+  "scope": "Гостевая ОС. Внешние анализаторы хоста и отдельные тестовые сборки не повышают уровень совместимости.",
+  "legend": {
+    "no": "Нет подтверждённой реализации в госте",
+    "partial": "Поддержано подмножество",
+    "profile": "Только явно описанный профиль",
+    "tested": "Подтверждена только указанная группа примеров",
+    "n/a": "Шаг неприменим"
+  },
+  "formats": [
+    {
+      "id": "native",
+      "platform": "MyOS",
+      "formats": [
+        "ELF64 MyOS ABI 2"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "n/a",
+      "execution": "tested",
+      "scope": "Статические ELF ET_EXEC с EI_OSABI 0xFA и сегментами RX, R, RW.",
+      "tests": [
+        "tests/test_compat.py",
+        "tests/test_runtime_smp.py",
+        "tests/test_runtime_guard.py",
+        "tests/test_user_volume.py"
+      ]
+    },
+    {
+      "id": "linux",
+      "platform": "Linux",
+      "formats": [
+        "ELF64"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "no",
+      "execution": "tested",
+      "scope": "ET_EXEC без PT_INTERP и PT_DYNAMIC. Проверены одинаковые байты при запуске в Linux и MyOS.",
+      "tests": [
+        "tests/test_compat.py",
+        "build/evidence/linux-reference.json"
+      ]
+    },
+    {
+      "id": "windows",
+      "platform": "Windows",
+      "formats": [
+        "EXE",
+        "PE32+"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "partial",
+      "execution": "tested",
+      "scope": "Console subsystem 3, DIR64, именованные импорты kernel32.dll и одна совместимая DLL. Для установщиков нет автоматического запуска.",
+      "tests": [
+        "tests/test_compat.py",
+        "tests/reference_windows.py"
+      ]
+    },
+    {
+      "id": "win-dll",
+      "platform": "Windows",
+      "formats": [
+        "DLL"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "no",
+      "execution": "tested",
+      "scope": "Свои DLL с прямыми экспортами без DllMain, TLS и зависимостей. Проверены IAT и GetProcAddress.",
+      "tests": [
+        "tests/test_compat.py",
+        "tests/reference_windows.py"
+      ]
+    },
+    {
+      "id": "macos",
+      "platform": "macOS",
+      "formats": [
+        "Mach-O 64"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "no",
+      "execution": "tested",
+      "scope": "Статический MH_EXECUTE, LC_UNIXTHREAD, системные вызовы Darwin. Нет dyld. Сравнение с macOS не проводилось.",
+      "tests": [
+        "tests/test_compat.py"
+      ]
+    },
+    {
+      "id": "p5",
+      "platform": "MyOS",
+      "formats": [
+        "ELF64 ABI 1"
+      ],
+      "architecture": [
+        "x86-64"
+      ],
+      "recognition": "profile",
+      "metadata": "partial",
+      "preview": "no",
+      "extraction": "n/a",
+      "installation": "no",
+      "loading": "profile",
+      "imports": "n/a",
+      "execution": "tested",
+      "scope": "Только отдельный встроенный сценарий process-demo и IPC.",
+      "tests": [
+        "tests/test_process_p2.py",
+        "tests/test_kernel_p3.py"
+      ]
+    },
+    {
+      "id": "win-old",
+      "platform": "Windows",
+      "formats": [
+        "PE32",
+        "COM",
+        "SYS"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "msi",
+      "platform": "Windows",
+      "formats": [
+        "MSI",
+        "MSP"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "msix",
+      "platform": "Windows",
+      "formats": [
+        "MSIX",
+        "APPX"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "lin-old",
+      "platform": "Linux",
+      "formats": [
+        "ELF32",
+        "SO",
+        "AppImage",
+        "Flatpak",
+        "Snap",
+        "Shell script"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "lin-pkg",
+      "platform": "Linux",
+      "formats": [
+        "DEB",
+        "RPM"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "mac-lib",
+      "platform": "macOS",
+      "formats": [
+        "Mach-O 32",
+        "Universal",
+        "Universal 2",
+        "APP",
+        "BUNDLE",
+        "DYLIB",
+        "FRAMEWORK"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "mac-pkg",
+      "platform": "macOS",
+      "formats": [
+        "DMG",
+        "PKG",
+        "MPKG"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "mobile-a",
+      "platform": "Android",
+      "formats": [
+        "APK",
+        "APKS",
+        "XAPK",
+        "APKM",
+        "AAB",
+        "DEX",
+        "SO"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "AAB служит форматом распространения. Нет Android API и DEX-исполнения.",
+      "tests": []
+    },
+    {
+      "id": "mobile-i",
+      "platform": "iOS / iPadOS",
+      "formats": [
+        "IPA",
+        "APP",
+        "Mach-O ARM64",
+        "DYLIB",
+        "FRAMEWORK",
+        "XCFramework"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "XCFramework служит для распространения библиотек. Нет UIKit и ARM64-исполнения.",
+      "tests": []
+    },
+    {
+      "id": "jvm",
+      "platform": "Java",
+      "formats": [
+        "JAR",
+        "CLASS",
+        "WAR"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "clr",
+      "platform": ".NET",
+      "formats": [
+        ".NET assembly"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "wasm",
+      "platform": "WebAssembly",
+      "formats": [
+        "WASM"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "script",
+      "platform": "Scripts",
+      "formats": [
+        "Python",
+        "JavaScript"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "archives",
+      "platform": "Archive",
+      "formats": [
+        "TAR",
+        "GZIP",
+        "ZIP",
+        "XZ",
+        "7z"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    },
+    {
+      "id": "myp",
+      "platform": "MyOS",
+      "formats": [
+        "MPK5"
+      ],
+      "architecture": [],
+      "recognition": "no",
+      "metadata": "no",
+      "preview": "no",
+      "extraction": "no",
+      "installation": "no",
+      "loading": "no",
+      "imports": "no",
+      "execution": "no",
+      "scope": "Гостевая поддержка в этом профиле не подтверждена.",
+      "tests": []
+    }
+  ]
+}
